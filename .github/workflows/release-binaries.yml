@@ -47,7 +47,7 @@ jobs:
         with:
           targets: ${{ matrix.job.target }}
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Install cross
         if: matrix.job.use-cross
         uses: taiki-e/install-action@v2
@@ -55,14 +55,12 @@ jobs:
           tool: cross
       
       - name: Cargo build
-        env:
-          MACOSX_DEPLOYMENT_TARGET: 10.7
         shell: bash
         run: |
           if [[ "${{ matrix.job.use-cross }}" == "true" ]]; then
-            cross build --release --target ${{ matrix.job.target }}
+            cross build --locked --release --target ${{ matrix.job.target }}
           else
-            cargo build --release --target ${{ matrix.job.target }}
+            cargo build --locked --release --target ${{ matrix.job.target }}
           fi
 
       - name: Install required dependencies
@@ -87,10 +85,10 @@ jobs:
         run: ./etc/ci/before_deploy.sh
 
       - name: Releasing assets
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             Meshtastic-SAME-EAS-Alerter-*-${{ matrix.job.target }}.*
-            Meshtastic-SAME-EAS-Alerter*.deb
+            meshtastic-same-eas-alerter*.deb
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

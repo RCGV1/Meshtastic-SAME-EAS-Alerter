@@ -1,2 +1,6 @@
 /target
 .DS_Store
+.idea/
+__pycache__/
+/speech/.venv
+/speech/models

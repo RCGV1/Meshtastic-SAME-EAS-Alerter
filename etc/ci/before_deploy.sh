@@ -26,7 +26,11 @@ pack() {
     mkdir -p "$tempdir/$package_name"
 
     # copying the main binary
-    cp -n "target/$TARGET/release/$PROJECT_NAME" "$tempdir/$package_name/"
+    local binary="$PROJECT_NAME"
+    if [ "$OS_NAME" = windows-latest ]; then
+        binary="$PROJECT_NAME.exe"
+    fi
+    cp -n "target/$TARGET/release/$binary" "$tempdir/$package_name/"
     if [ "$OS_NAME" != windows-latest ]; then
         "${gcc_prefix}"strip "$tempdir/$package_name/$PROJECT_NAME"
     fi
@@ -53,12 +57,6 @@ make_deb() {
     local dpkgname
     local conflictname
     local gcc_prefix
-    local homepage
-    local maintainer
-
-    homepage="https://github.com/PeterGrace/meshtui"
-    maintainer="Peter Grace <pete.grace@gmail.com>"
-    copyright_years="2024 - "$(date "+%Y")
 
     case $TARGET in
         x86_64*)
@@ -103,6 +101,9 @@ make_deb() {
     install -Dm755 "target/$TARGET/release/$PROJECT_NAME" "$tempdir/usr/bin/$PROJECT_NAME"
     "${gcc_prefix}"strip "$tempdir/usr/bin/$PROJECT_NAME"
 
+    dpkgname=$(echo "$dpkgname" | tr "[:upper:]" "[:lower:]")
+    conflictname=$(echo "$conflictname" | tr "[:upper:]" "[:lower:]")
+
     # Work out shared library dependencies
     # dpkg-shlibdeps requires debian/control file. Dummy it and clean up
     mkdir "./debian"
@@ -112,41 +113,7 @@ make_deb() {
 
     # readme and license
     install -Dm644 README.md "$tempdir/usr/share/doc/$dpkgname/README.md"
-    cat > "$tempdir/usr/share/doc/$dpkgname/copyright" <<EOF
-Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: $PROJECT_NAME
-Source: $homepage
-
-Files: *
-Copyright: $copyright_years $maintainer
-License: MIT
-
-License: MIT
- Permission is hereby granted, free of charge, to any
- person obtaining a copy of this software and associated
- documentation files (the "Software"), to deal in the
- Software without restriction, including without
- limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of
- the Software, and to permit persons to whom the Software
- is furnished to do so, subject to the following
- conditions:
- .
- The above copyright notice and this permission notice
- shall be included in all copies or substantial portions
- of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
- ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
- TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
- PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
- SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
- CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
- OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
- IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
- DEALINGS IN THE SOFTWARE.
-EOF
-    chmod 644 "$tempdir/usr/share/doc/$dpkgname/copyright"
+    install -Dm644 LICENSE "$tempdir/usr/share/doc/$dpkgname/copyright"
 
     # Control file
     mkdir "$tempdir/DEBIAN"

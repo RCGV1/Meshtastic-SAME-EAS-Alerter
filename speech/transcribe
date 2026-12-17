@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export SAME_MODELS=${SAME_MODELS:-"$here/models"}
+exec "${SAME_PYTHON:-$here/.venv/bin/python}" -B "$here/radio.py"

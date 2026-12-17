@@ -1,134 +1,86 @@
 # Meshtastic SAME EAS Alerter
 
+Forward U.S. NOAA Weather Radio SAME alerts to a Meshtastic channel over USB serial or TCP. The Rust application decodes audio and encodes Meshtastic protobufs directly. The core receiver runs offline without the Meshtastic Python CLI.
 
-<a href="https://www.weather.gov/" class="image-container">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/US-NationalWeatherService-Logo.svg/2048px-US-NationalWeatherService-Logo.svg.png" width=100>
-</a>
+**Experimental supplemental receiver.** Keep an official warning source available. A successful radio write does not confirm delivery to other nodes. Speech recognition can omit cancellations or change places, times and hazards.
 
-<a href="https://www.fema.gov/emergency-managers/practitioners/integrated-public-alert-warning-system/public/emergency-alert-system" class="image-container">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/1/15/EAS_new.svg" width=120>
-</a>
+## Try it without hardware
 
-<a href="https://Meshtastic.org" class="image-container">
-    <img src="https://github.com/meshtastic/design/blob/master/Meshtastic%20Powered%20Logo/M-POWERED.png?raw=true" width=100>
-</a>
+Install current stable Rust and Python 3. From this directory run
 
-The Meshtastic SAME EAS Alerter is a lightweight tool designed to forward warnings, emergencies, or statements sent over the air to a local Meshtastic network. It operates without needing a WiFi connection. The setup involves connecting the hosting computer to an RTL SDR via USB and to a running Meshtastic node via serial or TCP.
-
-![Flood Example](./images/Flood.jpg)
-
-## Legal
-This project is neither endorsed by nor supported by Meshtastic.
-
-Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.
-
-
-## 💿 Installation
-# ATTENTION: For the newest version you must install the python CLI  
-Installation example for Raspbian
-1. Install rtl_fm.  
-   follow these [instructions](https://fuzzthepiguy.tech/rtl_fm-install/)
-2. Install the Meshtastic Python CLI  
-   Follow these [instructions](https://meshtastic.org/docs/software/python/cli/installation/)
-3. Install Meshtastic-SAME-EAS-Alerter
-````
-# Download the updated .deb file
-wget https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v<VERSION_NUMBER_HERE>/Meshtastic-SAME-EAS-Alerter_<VERSION_NUMBER_HERE>_arm64.deb
-
-# Install the .deb package
-sudo dpkg -i Meshtastic-SAME-EAS-Alerter_<VERSION_NUMBER_HERE>_arm64.deb
-
-# Fix any dependency issues
-sudo apt-get install -f
-````
-
-Other operating systems may have a different installation
-
-
-
-## 🖋️ Usage
-### By default the alerter will find a connected node that is connected via serial or on local host
-
-### RTL FM input
-- You must pass in the input from an rtl fm stream
-- For a detailed installation guide of rtl_fm check out the Installation instructions
-- Set the desired frequency to the nearest National Weather Service radio station typically in the 162.40 to 162.55 MHz range
-```
-rtl_fm -f <FREQUENCY_IN_HZ_HERE> -s 48000 -r 48000 | Meshtastic-SAME-EAS-Alerter
-```
-> The frequency input is in Hz not MHz
-
-### help
-```
-Meshtastic-SAME-EAS-Alerter --help
+```sh
+python3 sim/player.py --marine --noise 180
 ```
 
-### host
-- Enter the address of the TCP host to connect to, in the form of IP:PORT
-```
-Meshtastic-SAME-EAS-Alerter --host <TCP_HOST_HERE>
+Expect one Required Weekly Test on simulated channel 2 for Chesapeake Bay (ANZ530). The player generates three SAME bursts and end markers, substitutes mono PCM for rtl_fm and sends it through the real decoder. The simulator validates and displays outbound protobufs locally. It never opens a radio or posts to ntfy. Keep test recordings off the air.
+
+- Add `--speak` for local readout with macOS say or Linux espeak-ng. Only decoded text goes to the speaker.
+- Use `--realtime` to pace playback, or `--voice speech.raw` to insert a 48 kHz mono signed 16-bit little-endian recording.
+- Use `--wav recording.wav` to replay a whole mono 16-bit PCM WAV at its own sample rate. A file without a decodable header prints a diagnostic.
+- Pass `--binary /path/to/Meshtastic-SAME-EAS-Alerter` to skip the Cargo build.
+
+## Receive live U.S. alerts
+
+Install rtl-sdr, attach the SDR and a configured radio, and build with `cargo build --release --locked`. Substitute your local NOAA frequency in Hz and radio port. **Without --simulate accepted alerts go to the live radio.**
+
+```sh
+rtl_fm -f 162550000 -s 48000 -r 48000 | target/release/Meshtastic-SAME-EAS-Alerter --port /dev/ttyACM0 --alert-channel 0 --locations 006085,006087
 ```
 
-### alert channel  
-- Input the channel number that alerts will be sent to  
-- By default, (if nothing is provided) alerts will be sent to channel number 0  
-```
-Meshtastic-SAME-EAS-Alerter --alert-channel <CHANNEL_NUMBER_HERE>
+Use `--host 192.168.1.20:4403` instead of a serial path for TCP. With neither option, the application tries a single detected USB serial device. On a Pi, grant your user serial device access. Specify the port if detection fails. Input is little-endian signed 16-bit mono PCM. Set `--rate` to match the stream (8–96 kHz, default 48 kHz).
+
+| Option | Behavior |
+|---|---|
+| `--alert-channel 0` | Broadcast on channel index 0–7 |
+| `--test-channel 2` | Send tests separately. Omit to suppress tests |
+| `--hops 3` | Set mesh hop limit from 1 to 7 |
+| `--locations 073000,006085` | Accept matching areas. Omit for all. National events bypass this filter |
+| `--ntfy https://server/topic` | Also post accepted messages using curl. The title is the decoded event. Use a trusted private topic |
+| `--simulate` | Local packet inspection only. Conflicts with host, port and ntfy |
+
+Each radio connection requests configuration and waits for a matching completion ID. Failed connections get up to three attempts. Messages split at UTF-8 boundaries up to 200 bytes with a 20-second interval between live packets. Writes with uncertain results are not retried. Delivery and speech workers run separately from audio ingestion. Watch stderr for failures and queue limits.
+
+### Areas
+
+See [U.S. counties](data/us.csv) and [marine zones](data/marine.csv). A leading zero covers all subdivisions. A trailing 000 covers the whole state or marine area. Unknown codes remain numeric. Marine names come from the [NWS April 2026 coastal and Great Lakes zone file](https://www.weather.gov/gis/MarineZones) with [NWS pseudo-state codes](https://www.weather.gov/marine/nws_dissemination). Refresh with `uv run --with pyshp scripts/locations.py` after reviewing the source date and mapping.
+
+## Speech and routine forecasts
+
+See [speech setup](speech/README.md). The optional adapter receives signed little-endian 16-bit mono PCM on stdin, the rate in SAME_RATE and writes plain text to stdout. Use a trusted offline executable. No speech weights ship in the source tree.
+
+```sh
+python3 sim/player.py --voice speech.raw --transcribe speech/transcribe
 ```
 
-### test channel  
-- Input the channel number that test messages will be sent to  
-  - Usually test messages are transmitted weekly from the weather service station  
-  - These messages can help you tell if your system is working but they can be annoying as they happen often  
-- By default, (if nothing is provided) test messages will be ignored  
-```
-Meshtastic-SAME-EAS-Alerter --test-channel <CHANNEL_NUMBER_HERE>
+On the receiver, `--transcribe speech/transcribe` captures accepted alert audio until end-of-message, EOF or 120 seconds. The header goes out independently. Transcripts are labeled unverified and displayed locally. Explicit `--forward-transcripts` also sends them to the alert's selected channel and configured ntfy topic. This is experimental. Test in simulation first.
+
+Use `--forecast-seconds 30` with transcription for local monitoring of audio between alerts. These timed windows can include station IDs, noise or parts of announcements. They never trigger mesh alerts. Choose windows longer than inference time. Three clips can wait in memory before new clips are dropped with a warning.
+
+### Canadian Coast Guard
+
+Canadian support is limited to listening to [Coast Guard continuous marine broadcasts](https://www.canada.ca/en/canadian-coast-guard/corporate/publications/radio-aids-marine-navigation/environment-climate-change-marine-ice-warning-forecast-programs.html). Feed demodulated audio for your local station. This mode bypasses SAME decoding and disables mesh and ntfy output. The experimental model targets English speech.
+
+```sh
+target/release/Meshtastic-SAME-EAS-Alerter --coast-guard --forecast-seconds 30 --transcribe speech/transcribe < marine.raw
 ```
 
-### sample rate
-- Input the sampling rate of the input
-- Do not modify this if you do not know what you are doing
-- Default is 48000
-```
-Meshtastic-SAME-EAS-Alerter --rate <SAMPLING_RATE_HERE>
-```
+## Raspberry Pi OS simulation
 
-### locations
-- Input the location codes of counties you want to filter for
-- If a alert does not contain the counties you are filtering for it will be ignored
-- By default if this arg is not provided all alerts will be sent of all locations (Most likley your local NWS will only alert of nearby alerts)
-- National alerts override this
-- Look in [sameCodes](src/sameCodes.csv) to find the county codes to use
-```
-Meshtastic-SAME-EAS-Alerter --locations <LOCATIONS_HERE>
-```
-example:    
-```
-Meshtastic-SAME-EAS-Alerter --locations 006085,006087
+Install QEMU with qemu-system-aarch64, mtools, device-tree-compiler (fdtput), Python 3 and Rust via rustup. Download and verify the [Raspberry Pi OS Lite 64-bit image](https://www.raspberrypi.com/software/operating-systems/), then decompress the .xz file. Allow disk space for a temporary copy.
+
+```sh
+rustup target add aarch64-unknown-linux-musl
+python3 sim/pi.py /path/to/raspios-trixie-arm64-lite.img
 ```
 
+Tested with the 2026-12-16 Lite image. The script builds a static ARM64 binary, copies the disk, configures the guest UART, boots the Pi 3B kernel and read-only root filesystem into a minimal shell and checks the simulated marine packet. It bypasses systemd and first-run setup. It uses no guest network or USB passthrough. Other image layouts may require changes to the boot filenames or serial console.
 
-### Full example
-- You need both a Meshtastic serial port passed as an arg and rtl fm to run this
-- Alert channel and test channel are optional (see above)
-- By default (if host is not provided) the alerter will find a node that is connected via serial or on local host
-````
-rtl_fm -f <FREQUENCY_IN_HZ_HERE> -s 48000 -r 48000 | Meshtastic-SAME-EAS-Alerter --alert-channel <CHANNEL_NUMBER_HERE> --test-channel <CHANNEL_NUMBER_HERE>
-````
-or
-````
-rtl_fm -f <FREQUENCY_IN_HZ_HERE> -s 48000 -r 48000 | Meshtastic-SAME-EAS-Alerter --host <TCP_HOST_HERE> --alert-channel <CHANNEL_NUMBER_HERE> --test-channel <CHANNEL_NUMBER_HERE>
-````
-> Remember to replace the placeholder values
+## Development
 
-# 📓 TODO
-PRs are welcome
-- [ ] Canadian Location Codes and marine
-- [x] Connect to a node over TCP
-- [ ] Live audio to text transcription for forwarding instructions sent after the SAME header
+Run `just check` or see [.github/workflows/check.yml](.github/workflows/check.yml) for individual commands. Tests require Python 3 and curl. A loopback test emulates the radio config exchange, decodes a broadcast and checks the ntfy POST. Use `cargo audit` for RustSec dependency advisories.
 
-# 📇 Contact
-If you need assistance deploying an alerter feel free to contact me
-- Discord: RCGV_
-- Email: Benjaminfaer@gmail.com
+The receiver lives in src/audio.rs, routing in src/alert.rs, radio framing in src/mesh.rs and CLI and delivery in src/main.rs.
 
+![Example alert](images/Flood.jpg)
+
+This project is independent of Meshtastic LLC. Meshtastic® is its registered trademark. See [LICENSE](LICENSE). For project support contact RCGV_ on Discord or Benjaminfaer@gmail.com.

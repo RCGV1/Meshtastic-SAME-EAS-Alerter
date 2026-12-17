@@ -1,0 +1,569 @@
+057110,Grays Harbor Bar,PZZ110
+057130,West Entrance U.S. Waters Strait Of Juan De Fuca,PZZ130
+057131,Central U.S. Waters Strait Of Juan De Fuca,PZZ131
+057132,East Entrance U.S. Waters Strait Of Juan De Fuca,PZZ132
+057133,Northern Inland Waters Including The San Juan Islands,PZZ133
+057134,Admiralty Inlet,PZZ134
+057135,Puget Sound and Hood Canal,PZZ135
+057150,Coastal Waters From Cape Flattery To James Island Out 10 Nm,PZZ150
+057153,Coastal Waters From James Island To Point Grenville Out 10 Nm,PZZ153
+057156,Coastal Waters From Point Grenville To Cape Shoalwater Out 10 Nm,PZZ156
+057170,Coastal Waters From Cape Flattery To James Island 10 To 60 Nm,PZZ170
+057173,Waters From James Island To Point Grenville 10 To 60 Nm,PZZ173
+057176,Coastal Waters From Point Grenville To Cape Shoalwater 10 To 60 Nm,PZZ176
+057210,Columbia River Bar,PZZ210
+057251,Coastal waters from Cape Shoalwater WA to Cape Falcon OR out 10 nm,PZZ251
+057252,Coastal waters from Cape Falcon to Cape Foulweather OR out 10 nm,PZZ252
+057253,Coastal waters from Cape Foulweather to Florence OR out 10 nm,PZZ253
+057271,Waters from Cape Shoalwater WA to Cape Falcon OR from 10 to 60 nm,PZZ271
+057272,Waters from Cape Falcon to Cape Foulweather OR from 10 to 60 nm,PZZ272
+057273,Waters from Cape Foulweather to Florence OR from 10 to 60 nm,PZZ273
+057350,Coastal waters from Florence to Cape Blanco OR out 10 nm,PZZ350
+057356,Coastal waters from Cape Blanco OR to Pt. St. George CA out 10 nm,PZZ356
+057370,Waters from Florence to Cape Blanco OR from 10 to 60 nm,PZZ370
+057376,Waters from Cape Blanco OR to Pt. St. George CA from 10 to 60 nm,PZZ376
+057410,Humboldt Bay Bar,PZZ410
+057415,Humboldt Bay,PZZ415
+057450,Coastal waters from Pt. St. George to Cape Mendocino CA out 10 nm,PZZ450
+057455,Coastal waters from Cape Mendocino to Pt. Arena CA out 10 nm,PZZ455
+057470,Waters from Pt. St. George to Cape Mendocino CA from 10 to 60 nm,PZZ470
+057475,Waters from Cape Mendocino to Pt. Arena CA from 10 to 60 nm,PZZ475
+057530,"San Pablo Bay, Suisun Bay, the West Delta and  the San Francisco Bay north of the Bay Bridge",PZZ530
+057531,San Francisco Bay South of the Bay Bridge,PZZ531
+057535,Monterey Bay,PZZ535
+057540,Coastal Waters from Point Arena to Point Reyes California out to 10 nm,PZZ540
+057545,Coastal Waters from Point Reyes to Pigeon Point California out to 10 nm,PZZ545
+057560,Coastal Waters from Pigeon Point to Point Pinos California out to 10 nm,PZZ560
+057565,Coastal Waters from Point Pinos to Point Piedras Blancas California out to 10 nm,PZZ565
+057570,Waters from Point Arena to Point Reyes 10-60 NM,PZZ570
+057571,Waters from Point Reyes to Pigeon Point 10-60 NM,PZZ571
+057575,Waters from Pigeon Point to Point Pinos 10-60 NM,PZZ575
+057576,Waters from Point Pinos to Point Piedras Blancas 10-60 NM,PZZ576
+057645,Point Piedras Blancas to Point Sal westward out to 10 NM,PZZ645
+057650,East Santa Barbara Channel from Pt. Conception to Pt. Mugu CA including Santa Cruz Island,PZZ650
+057655,Inner waters from Point Mugu to San Mateo Pt. CA including Santa Catalina and Anacapa Islands,PZZ655
+057670,Point Piedras Blancas to Point Sal from 10 to 60 NM,PZZ670
+057673,Waters from Pt. Sal to Santa Cruz Island CA and westward 60 nm including San Miguel and Santa Rosa Islands,PZZ673
+057676,Outer waters from Santa Cruz Island to San Clemente Island to 60 NM offshore including San Nicolas and Santa Barbara Islands,PZZ676
+057740,Coastal Waters from San Mateo Point to the Mexican Border and out to 10 nm,PZZ740
+057745,Waters from San Mateo point to the Mexican Border Extending 10 to 60 nm out including San Clemente Island,PZZ745
+058011,Glacier Bay,PKZ011
+058012,Northern Lynn Canal,PKZ012
+058013,Southern Lynn Canal,PKZ013
+058021,Icy Strait,PKZ021
+058022,Cross Sound,PKZ022
+058031,Stephens Passage,PKZ031
+058032,Northern Chatham Strait,PKZ032
+058033,Southern Chatham Strait,PKZ033
+058034,Frederick Sound,PKZ034
+058035,Sumner Strait,PKZ035
+058036,Clarence Strait,PKZ036
+058053,Yakutat Bay,PKZ053
+058641,Dixon Entrance to Cape Decision out to 15 NM,PKZ641
+058642,Cape Decision to Cape Edgecumbe out to 15 NM,PKZ642
+058643,Cape Edgecumbe to Cape Spencer out to 15 NM,PKZ643
+058644,Cape Spencer to Cape Fairweather out to 15 NM,PKZ644
+058651,Cape Fairweather to Icy Cape out to 15 NM,PKZ651
+058652,Icy Cape to Cape Suckling out to 15 NM,PKZ652
+058661,Dixon Entrance to Cape Decision from 15 to 90 NM,PKZ661
+058662,Cape Decision to Cape Edgecumbe from 15 to 80 NM,PKZ662
+058663,Cape Edgecumbe to Cape Spencer from 15 to 80 NM,PKZ663
+058664,Cape Spencer to Cape Fairweather from 15 to 85 NM,PKZ664
+058671,Cape Fairweather to Icy Cape from 15 to 80 NM,PKZ671
+058672,Icy Cape to Cape Suckling from 15 to 80 NM,PKZ672
+058710,Cape Suckling to Gravel Point out to 15 NM,PKZ710
+058711,Gravel Point to Cape Cleare out to 15 NM,PKZ711
+058712,Cape Suckling to Cape Cleare from 15 to 75 NM,PKZ712
+058714,Resurrection Bay,PKZ714
+058715,Cape Cleare to Gore Point out to 15 NM,PKZ715
+058716,Cape Cleare to Gore Point from 15 to 75 NM,PKZ716
+058720,Port of Valdez,PKZ720
+058721,Valdez Narrows,PKZ721
+058722,Valdez Arm,PKZ722
+058723,Passage Canal,PKZ723
+058724,Northwest Prince William Sound,PKZ724
+058725,Central and Eastern Prince William Sound,PKZ725
+058726,Southwest Prince William Sound,PKZ726
+058730,West of Barren Islands Including Kamishak Bay,PKZ730
+058731,Barren Islands East,PKZ731
+058732,Marmot Island to Sitkinak out to 15 NM,PKZ732
+058733,Gore Point to Marmot Island from 15 to 80 NM,PKZ733
+058734,Marmot Island To Sitkinak from 15 to 85 NM,PKZ734
+058736,Chiniak Bay,PKZ736
+058737,Marmot Bay,PKZ737
+058738,Shelikof Strait,PKZ738
+058740,Cook Inlet North Kalgin Island,PKZ740
+058741,Kachemak Bay,PKZ741
+058742,Cook Inlet Kalgin Island to Point Bede,PKZ742
+058750,Sitkinak to Castle Cape out to 15 NM,PKZ750
+058751,Sitkinak to Castle Cape from 15 to 100 NM,PKZ751
+058752,Castle Cape to Cape Tolstoi out to 15 NM,PKZ752
+058753,Castle Cape to Cape Tolstoi from 15 to 100 NM,PKZ753
+058754,Cape Tolstoi to Cape Sarichef out to 15 NM,PKZ754
+058755,Cape Tolstoi to Cape Sarichef from 15 to 100 NM,PKZ755
+058756,Port Heiden to Nelson Lagoon out to 15 NM,PKZ756
+058757,Port Heiden to Nelson Lagoon from 15 to 60 NM,PKZ757
+058758,Nelson Lagoon to Cape Sarichef out to 15 NM,PKZ758
+058759,Nelson Lagoon to Cape Sarichef from 15 to 70 NM,PKZ759
+058760,Bristol Bay greater than 15 NM,PKZ760
+058761,Bristol Bay from Port Heiden to Cape Chichagof out to 15 NM,PKZ761
+058762,Bristol Bay from Cape Chichagof to Cape Pierce out to 15 NM,PKZ762
+058763,Kuskokwim Delta and Etolin Strait out to 15 NM,PKZ763
+058764,Kuskokwim Delta from 15 to 80 NM,PKZ764
+058765,North and West of Nunivak Island,PKZ765
+058766,Pribilof Islands Nearshore Waters,PKZ766
+058767,Saint Matthew Island Waters,PKZ767
+058768,Unimak Pass,PKZ768
+058770,Cape Sarichef to Nikoski Bering Side out to 15 NM,PKZ770
+058771,Unalaska Bay,PKZ771
+058772,Cape Sarichef to Nikoski Bering Side from 15 to 85 NM,PKZ772
+058773,Cape Sarichef to Nikoski Pacific Side out to 15 NM,PKZ773
+058774,Cape Sarichef to Nikoski Pacific Side from 15 to 85 NM,PKZ774
+058775,Nikolski to Seguam Bering Side out to 15 NM,PKZ775
+058776,Nikolski to Seguam Bering Side from 15 to 85 NM,PKZ776
+058777,Nikolski to Seguam Pacfic Side out to 15 NM,PKZ777
+058778,Nikolski to Seguam Pacific Side from 15 to 75 NM,PKZ778
+058780,Seguam to Adak Bering Side out to 15 NM,PKZ780
+058781,Seguam to Adak Bering Side from 15 to 85 NM,PKZ781
+058782,Seguam to Adak Pacific Side out to 15 NM,PKZ782
+058783,Seguam to Adak Pacific Side from 15 to 75 NM,PKZ783
+058784,Adak to Kiska Bering Side,PKZ784
+058785,Adak to Kiska Pacific Side,PKZ785
+058786,Kiska to Attu Bering Side,PKZ786
+058787,Kiska to Attu Pacific Side,PKZ787
+058801,Etolin Strait to Dall Point out to 15 NM,PKZ801
+058802,Dall Point to Kwikpak Pass out to 15 NM,PKZ802
+058803,Kwikpak Pass to Cape Stephens out to 15 NM,PKZ803
+058804,Cape Stephens to Moses Point out to 15 NM,PKZ804
+058805,Moses Point to Sledge Island out to 15 NM,PKZ805
+058806,Sledge Island to Wales out to 15 NM,PKZ806
+058807,Wales to Cape Espenberg out to 15 NM,PKZ807
+058808,Cape Espenberg to Motherwood Point out to 10 NM,PKZ808
+058809,Motherwood Point to Cape Krusenstern out to 10 NM,PKZ809
+058810,Cape Krusenstern to Cape Thompson out to 15 NM,PKZ810
+058811,Cape Thompson to Cape Beaufort out to 15 NM,PKZ811
+058812,Cape Beaufort to Point Franklin out to 15 NM,PKZ812
+058813,Point Franklin to Cape Halkett out to 15 NM,PKZ813
+058814,Cape Halkett to Flaxman Island out to 15 NM,PKZ814
+058815,Flaxman Island to Demarcation Point out to 15 NM,PKZ815
+058816,South Side of Saint Lawrence Island out to 15 NM,PKZ816
+058817,North Side of Saint Lawrence Island out to 15 NM,PKZ817
+058850,Etolin Strait to Kwemeluk Pass from 15 to 90 NM,PKZ850
+058851,Southwest of Saint Lawrence Island from 15 to 100 NM,PKZ851
+058852,Norton Sound greater than 15 NM,PKZ852
+058853,Kwemeluk Pass to Kwikpak Pass from 15 to 90 NM,PKZ853
+058854,Sledge Island to Wales greater than 15 NM,PKZ854
+058855,Kotzebue Sound greater than 10 NM,PKZ855
+058856,Wales to Cape Thompson greater than 15 NM,PKZ856
+058857,Cape Thompson to Cape Beaufort from 15 to 85 NM,PKZ857
+058858,Cape Beaufort to Point Franklin from 15 to 85 NM,PKZ858
+058859,Point Franklin to Cape Halkett from 15 to 75 NM,PKZ859
+058860,Cape Halkett to Flaxman Island from 15 to 80 NM,PKZ860
+058861,Flaxman Island to Demarcation Point from 15 to 75 NM,PKZ861
+059110,Kauai Northwest Waters,PHZ110
+059111,Kauai Windward Waters,PHZ111
+059112,Kauai Leeward Waters,PHZ112
+059113,Kauai Channel,PHZ113
+059114,Oahu Windward Waters,PHZ114
+059115,Oahu Leeward Waters,PHZ115
+059116,Kaiwi Channel,PHZ116
+059117,Maui County Windward Waters,PHZ117
+059118,Maui County Leeward Waters,PHZ118
+059119,Maalaea Bay,PHZ119
+059120,Pailolo Channel,PHZ120
+059121,Alenuihaha Channel,PHZ121
+059122,Big Island Windward Waters,PHZ122
+059123,Big Island Leeward Waters,PHZ123
+059124,Big Island Southeast Waters,PHZ124
+061152,Coastal waters of Swain's Island,PSZ152
+061154,Pago Pago Harbor,PSZ154
+061155,Northern Coastal waters of Tutuila and Aunuu,PSZ155
+061156,Southern Coastal waters of Tutuila and Aunuu,PSZ156
+061157,Northern Coastal waters of Manua,PSZ157
+061158,Southern Coastal waters of Manua,PSZ158
+061159,Coastal waters of Rose Atoll,PSZ159
+065151,Guam Coastal Waters,PMZ151
+065152,Rota Coastal Waters,PMZ152
+065153,Tinian Coastal Waters,PMZ153
+065154,Saipan Coastal Waters,PMZ154
+065161,Koror Palau Coastal Waters,PMZ161
+065171,Yap Coastal Waters,PMZ171
+065172,Chuuk Coastal Waters,PMZ172
+065173,Pohnpei Coastal Waters,PMZ173
+065174,Kosrae Coastal Waters,PMZ174
+065181,Majuro Coastal Waters,PMZ181
+065191,Waters out to 40 Nautical Miles,PMZ191
+073050,"Coastal Waters from Eastport, ME to Schoodic Point, ME out 25 NM",ANZ050
+073051,"Coastal Waters from Schoodic Point, ME to Stonington, ME out 25 NM",ANZ051
+073052,"Intra Coastal Waters from Schoodic Point, ME to Stonington, ME",ANZ052
+073080,Waters from Eastport ME to Schoodic Point ME from 25 to 60 NM or the Hague Line,ANZ080
+073081,Waters from Schoodic Point ME to Stonington ME from 25 to 60 NM,ANZ081
+073150,"Coastal Waters from Stonington, ME to Port Clyde, ME out 25 NM",ANZ150
+073151,Penobscot Bay,ANZ151
+073152,"Coastal Waters from Port Clyde, ME to Cape Elizabeth, ME out 25 NM",ANZ152
+073153,Casco Bay,ANZ153
+073154,"Coastal Waters from Cape Elizabeth, ME to Merrimack River, MA out 25 NM",ANZ154
+073180,Waters from Stonington ME to Port Clyde ME from 25 to 60 NM,ANZ180
+073182,Waters from Port Clyde ME to Cape Elizabeth ME from 25 to 60 NM,ANZ182
+073184,Waters from Cape Elizabeth ME to Merrimack River MA from 25 to 60 NM,ANZ184
+073230,Boston Harbor,ANZ230
+073231,Cape Cod Bay,ANZ231
+073232,Nantucket Sound,ANZ232
+073233,Vineyard Sound,ANZ233
+073234,Buzzards Bay,ANZ234
+073235,Rhode Island Sound,ANZ235
+073236,Narragansett Bay,ANZ236
+073237,Block Island Sound,ANZ237
+073250,Coastal waters east of Ipswich Bay and the Stellwagen Bank National Marine Sanctuary,ANZ250
+073251,Massachusetts Bay and Ipswich Bay,ANZ251
+073254,Coastal waters from Provincetown MA to Chatham MA to Nantucket MA out 20 NM,ANZ254
+073255,Coastal Waters extending out to 25 NM South of Marthas Vineyard and Nantucket,ANZ255
+073256,Coastal Waters from Montauk NY to Marthas Vineyard extending out to 20 NM South of Block Island,ANZ256
+073280,Ocean Waters from the Merrimack River to Plymouth from 40 to 60 NM,ANZ280
+073281,Ocean Waters from Provincetown to Nantucket from 20 to 60 NM,ANZ281
+073282,Ocean Waters from Marthas Vineyard to Nantucket from 25 to 60 NM,ANZ282
+073283,Ocean Waters from Montauk NY to Marthas Vineyard from 25 to 60 NM,ANZ283
+073331,Long Island Sound East of New Haven CT/Port Jefferson NY to the Mouth of the Connecticut River,ANZ331
+073332,Long Island Sound East of the Mouth of the Connecticut River,ANZ332
+073335,Long Island Sound West of New Haven CT/Port Jefferson NY,ANZ335
+073338,New York Harbor,ANZ338
+073340,Peconic and Gardiners Bays,ANZ340
+073345,South Shore Bays from Jones Inlet through Shinnecock Bay,ANZ345
+073350,Moriches Inlet NY to Montauk Point NY out 20 NM,ANZ350
+073353,Fire Island Inlet NY to Moriches Inlet NY out 20 NM,ANZ353
+073355,Sandy Hook NJ to Fire Island Inlet NY out 20 NM,ANZ355
+073380,Waters from Moriches Inlet NY to Montauk Point NY from 20 to 60 NM,ANZ380
+073383,Waters from Fire Island Inlet NY to Moriches Inlet NY from 20 to 60 NM,ANZ383
+073385,Waters from Sandy Hook NJ to Fire Island Inlet NY out 20 to 60 NM,ANZ385
+073430,Delaware Bay waters north of East Point NJ to Slaughter Beach DE,ANZ430
+073431,Delaware Bay waters south of East Point NJ to Slaughter Beach DE,ANZ431
+073450,Coastal waters from Sandy Hook to Manasquan Inlet NJ out 20 NM,ANZ450
+073451,Coastal waters from Manasquan Inlet to Little Egg Inlet NJ out 20 NM,ANZ451
+073452,Coastal waters from Little Egg Inlet to Great Egg Inlet NJ out 20 NM,ANZ452
+073453,Coastal waters from Great Egg Inlet to Cape May NJ out 20 NM,ANZ453
+073454,Coastal waters from Cape May NJ to Cape Henlopen DE out 20 NM,ANZ454
+073455,Coastal waters from Cape Henlopen to Fenwick Island DE out 20 NM,ANZ455
+073480,Waters from Sandy Hook NJ to Manasquan Inlet NJ from 20 to 40 NM,ANZ480
+073481,Waters from Manasquan Inlet NJ to Little Egg Inlet NJ from 20 to 60 NM,ANZ481
+073482,Waters from Little Egg Inlet NJ to Great Egg Inlet NJ from 20 to 60 NM,ANZ482
+073483,Waters from Great Egg Inlet NJ to Cape May NJ from 20 to 60 NM,ANZ483
+073485,Waters from Cape May NJ to Fenwick Island DE from 20 to 60 NM,ANZ485
+073530,Chesapeake Bay north of Pooles Island MD,ANZ530
+073531,Chesapeake Bay from Pooles Island to Sandy Point MD,ANZ531
+073532,Chesapeake Bay from Sandy Point to North Beach MD,ANZ532
+073533,Chesapeake Bay from North Beach to Drum Point MD,ANZ533
+073534,Chesapeake Bay from Drum Point MD to Smith Point VA,ANZ534
+073535,Tidal Potomac from Key Bridge to Indian Head MD,ANZ535
+073536,Tidal Potomac from Indian Head to Cobb Island MD,ANZ536
+073537,Tidal Potomac from Cobb Island MD to Smith Point VA,ANZ537
+073538,Patapsco River including Baltimore Harbor,ANZ538
+073539,Chester River to Queenstown MD,ANZ539
+073540,Eastern Bay,ANZ540
+073541,Choptank River to Cambridge MD and the Little Choptank River,ANZ541
+073542,Patuxent River to Broomes Island MD,ANZ542
+073543,Tangier Sound and the inland waters surrounding Bloodsworth Island,ANZ543
+073630,Chesapeake Bay from Smith Point to Windmill Point VA,ANZ630
+073631,Chesapeake Bay from Windmill Point to New Point Comfort VA,ANZ631
+073632,Chesapeake Bay from New Point Comfort to Little Creek VA,ANZ632
+073633,Currituck Sound,ANZ633
+073634,Chesapeake Bay from Little Creek VA to Cape Henry VA including the Chesapeake Bay Bridge Tunnel,ANZ634
+073635,Rappahannock River from Urbanna to Windmill Point,ANZ635
+073636,York River,ANZ636
+073637,James River from Jamestown to the James River Bridge,ANZ637
+073639,"James River from JRB to HRBT, Including the Elizabeth River",ANZ639
+073650,Coastal waters from Fenwick Island DE to Chincoteague VA out 20 NM,ANZ650
+073652,Coastal waters from Chincoteague to Parramore Island VA out 20 NM,ANZ652
+073654,Coastal waters from Parramore Island to Cape Charles Light VA out 20 NM,ANZ654
+073656,Coastal Waters from Cape Charles Light to Virginia-North Carolina border out to 20 NM,ANZ656
+073658,Coastal waters from NC VA border to Currituck Beach Light NC out 20 NM,ANZ658
+073680,Waters from Fenwick Island DE to Chintoteague VA from 20 to 60 NM,ANZ680
+073682,Waters from Chincoteague VA to Parramore Island VA from 20 to 60 NM,ANZ682
+073684,Waters from Parramore Island VA to Cape Charles Light VA from 20 to 60 NM,ANZ684
+073686,Waters from Cape Charles Light to Virginia - North Carolina Border from 20 to 60 NM,ANZ686
+073688,Waters from NC VA border to Currituck Beach Light NC from 20 to 60 NM,ANZ688
+075131,Alligator River,AMZ131
+075135,Pamlico Sound,AMZ135
+075136,Pamlico and Pungo Rivers,AMZ136
+075137,Neuse and Bay Rivers,AMZ137
+075150,S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM,AMZ150
+075152,S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM,AMZ152
+075154,S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM,AMZ154
+075156,S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM,AMZ156
+075158,S of Cape Lookout NC to Surf City NC out to 20 NM,AMZ158
+075180,Waters from Currituck Beach Light to Oregon Inlet NC from 20 to 60 NM,AMZ180
+075182,Waters from Oregon Inlet to Cape Hatteras NC from 20 to 60 NM,AMZ182
+075184,Waters from Cape Hatteras to Ocracoke Inlet NC from 20 to 60 NM,AMZ184
+075186,Waters from Ocracoke Inlet to Cape Lookout NC from 20 to 60 NM,AMZ186
+075188,Waters from Cape Lookout  to Surf City NC from 20 to 60 NM,AMZ188
+075230,Albemarle Sound,AMZ230
+075231,Croatan and Roanoke Sounds,AMZ231
+075250,Coastal waters from Surf City to Cape Fear NC out 20 nm,AMZ250
+075252,Coastal waters from Cape Fear NC to Little River Inlet SC out 20 NM,AMZ252
+075254,Coastal waters from Little River Inlet to Murrells Inlet SC out 20 NM,AMZ254
+075256,Coastal waters from Murrells Inlet to South Santee River SC out 20 NM,AMZ256
+075280,Waters from Surf City NC to Little River Inlet SC from 20 to 60 NM,AMZ280
+075284,Waters from Little River Inlet SC to South Santee River SC from 20 to 60 NM,AMZ284
+075340,Charleston Harbor,AMZ340
+075360,Coastal waters from South Santee River to Edisto Beach SC out 20 NM,AMZ360
+075362,Coastal waters from Edisto Beach SC to Savannah GA out 20 NM,AMZ362
+075364,"Coastal waters from Savannah GA to Altamaha Sound GA out 20 nm, including Grays Reef National Marine Sanctuary",AMZ364
+075380,Waters from South Santee River SC to Edisto Beach SC extending from 20 to 60 NM,AMZ380
+075382,Waters from Edisto Beach SC to Savannah GA extending from 20 to 60 NM,AMZ382
+075384,Waters from Savannah GA to Altamaha Sound GA extending from 20 to 60 NM,AMZ384
+075450,Coastal waters from Altamaha Sound to Fernandina Beach FL out 20 NM,AMZ450
+075452,Coastal waters from Fernandina Beach to St. Augustine FL out 20 NM,AMZ452
+075454,Coastal waters from St. Augustine to Flagler Beach FL out 20 NM,AMZ454
+075470,Waters from Altamaha Sound GA to Fernandina Beach FL from 20 to 60 NM,AMZ470
+075472,Waters from Fernandina Beach to St. Augustine FL from 20 to 60 NM,AMZ472
+075474,Waters from St. Augustine to Flagler Beach FL from 20 to 60 NM,AMZ474
+075550,Flagler Beach to Volusia-Brevard County Line 0-20 nm,AMZ550
+075552,Volusia-Brevard County Line to Sebastian Inlet 0-20 nm,AMZ552
+075555,Sebastian Inlet to Jupiter Inlet 0-20 nm,AMZ555
+075570,Flagler Beach to Volusia-Brevard County Line 20-60 nm,AMZ570
+075572,Volusia-Brevard County Line to Sebastian Inlet 20-60 nm,AMZ572
+075575,Sebastian Inlet to Jupiter Inlet 20-60 nm,AMZ575
+075610,Lake Okeechobee,AMZ610
+075630,Biscayne Bay,AMZ630
+075650,Coastal waters from Jupiter Inlet to Deerfield Beach FL out 20 NM,AMZ650
+075651,Coastal waters from Deerfield Beach to Ocean Reef FL out 20 NM,AMZ651
+075670,Waters from Jupiter Inlet to Deerfield Beach FL from 20 to 60 NM,AMZ670
+075671,Waters from Deerfield Beach to Ocean Reef FL from 20 to 60 NM excluding the territorial waters of Bahamas,AMZ671
+075711,Atlantic Waters of Puerto Rico AND USVI from 10 NM to 19.5N,AMZ711
+075712,Coastal Waters of Northern Puerto Rico out 10 NM,AMZ712
+075716,Coastal Waters from Cabo San Juan to the waters between Anegada Island and Virgin Gorda and North 10 NM,AMZ716
+075723,Anegada Passage east of Virgin Gorda and Saint Croix south to 17N,AMZ723
+075726,"Coastal Waters east of Puerto Rico, around Vieques, and around and just north of Culebra and Saint John",AMZ726
+075733,"Caribbean Waters of Puerto Rico from 10 NM to 17N, including the Coastal Waters of Saint Croix",AMZ733
+075735,Coastal Waters of Southern Puerto Rico out 10 NM,AMZ735
+075741,Mona Passage Southward to 17N,AMZ741
+075742,Coastal Waters OF Northwestern Puerto Rico out 10 NM,AMZ742
+075745,Coastal Waters OF Southwestern Puerto Rico out 10 NM,AMZ745
+077031,"Florida Bay including Barnes Sound, Blackwater Sound, and Buttonwood Sound",GMZ031
+077032,Bayside and Gulfside from Craig Key to West End of Seven Mile Bridge,GMZ032
+077033,Gulf of America from East Cape Sable to Chokoloskee 20 to 60 NM out and beyond 5 fathoms,GMZ033
+077034,Gulf of America including Dry Tortugas and Rebecca Shoal Channel,GMZ034
+077035,Gulf of America from West End of Seven Mile Bridge to Halfmoon Shoal out to 5 Fathoms,GMZ035
+077042,Hawk Channel from Ocean Reef to Craig Key out to the reef,GMZ042
+077043,Hawk Channel from Craig Key to west end of Seven Mile Bridge out to the reef,GMZ043
+077044,Hawk Channel from west end of Seven Mile Bridge to Halfmoon Shoal out to the reef,GMZ044
+077052,Straits of Florida from Ocean Reef to Craig Key out 20 NM,GMZ052
+077053,Straits of Florida from Craig Key to west end of Seven Mile Bridge out 20 NM,GMZ053
+077054,Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal out 20 NM,GMZ054
+077055,Straits of Florida from Halfmoon Shoal to 20 NM west of Dry Tortugas out 20 NM,GMZ055
+077072,Straits of Florida from Ocean Reef to Craig Key 20 to 60 NM out,GMZ072
+077073,Straits of Florida from Craig Key to west end of Seven Mile Bridge 20 to 60 NM out,GMZ073
+077074,Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal 20 to 60 NM out,GMZ074
+077075,Straits of Florida from Halfmoon Shoal to 20 NM west of Dry Tortugas 20 to 60 NM out,GMZ075
+077130,Laguna Madre From the Port Of Brownsville to the Arroyo Colorado,GMZ130
+077132,Laguna Madre From The Arroyo Colorado To 5 NM North Of Port Mansfield TX,GMZ132
+077135,Laguna Madre From 5 nm North Of Port Mansfield To Baffin Bay TX,GMZ135
+077150,Coastal waters from Port Mansfield TX to the Rio Grande River out 20 NM,GMZ150
+077155,Coastal waters from Baffin Bay to Port Mansfield TX out 20 NM,GMZ155
+077170,Waters from Port Mansfield TX to the Rio Grande River from 20 to 60 NM,GMZ170
+077175,Waters from Baffin Bay to Port Mansfield TX from 20 to 60 NM,GMZ175
+077231,Baffin Bay and Upper Laguna Madre,GMZ231
+077232,Corpus Christi and Nueces Bays,GMZ232
+077236,"Copano, Aransas, and Redfish Bays",GMZ236
+077237,"San Antonio, Mesquite, and Espiritu Santo Bays",GMZ237
+077250,Coastal waters from Baffin Bay to Port Aransas out 20 NM,GMZ250
+077255,Coastal waters from Port Aransas to Matagorda Ship Channel out 20 NM,GMZ255
+077270,Waters from Baffin Bay to Port Aransas from 20 to 60 NM,GMZ270
+077275,Waters from Port Aransas to Matagorda Ship Channel from 20 to 60 NM,GMZ275
+077330,Matagorda Bay,GMZ330
+077335,Galveston Bay,GMZ335
+077350,Coastal waters from Freeport to Matagorda Ship Channel TX out 20 NM,GMZ350
+077355,Coastal waters from High Island to Freeport TX out 20 NM,GMZ355
+077370,Waters from Freeport to Matagorda Ship Channel TX from 20 to 60 NM,GMZ370
+077375,Waters from High Island to Freeport TX from 20 to 60 NM,GMZ375
+077430,Sabine Lake,GMZ430
+077432,Calcasieu Lake,GMZ432
+077435,Vermilion and West Cote Blanche Bays,GMZ435
+077436,Atchafalaya and East Cote Blanche Bays,GMZ436
+077450,Coastal waters from Cameron LA to High Island TX out 20 NM,GMZ450
+077452,Coastal waters from Intracoastal City to Cameron LA out 20 NM,GMZ452
+077455,Coastal waters from Lower Atchafalaya River to Intracoastal City LA out 20 NM,GMZ455
+077470,Waters from Cameron LA to High Island TX from 20 to 60 NM,GMZ470
+077472,Waters from Intracoastal City to Cameron LA from 20 to 60 NM,GMZ472
+077475,Waters from Lower Atchafalaya River to Intracoastal City LA from 20 to 60 NM,GMZ475
+077529,Lake Maurepas,GMZ529
+077531,Lake Pontchartrain,GMZ531
+077532,Mississippi Sound,GMZ532
+077533,Lake Salvador and Lake Cataouatche,GMZ533
+077534,Lake Borgne,GMZ534
+077535,Breton Sound,GMZ535
+077536,Chandeleur Sound,GMZ536
+077541,Terrebonne Bay,GMZ541
+077543,Barataria Bay,GMZ543
+077551,Coastal Waters from Port Fourchon LA to Lower Atchafalaya River LA out 20 nm,GMZ551
+077553,Coastal waters from the Southwest Pass of the Mississippi River to Port Fourchon Louisiana out 20 NM,GMZ553
+077554,Coastal Waters from Boothville LA to Southwest Pass of the Mississippi River out 20 nm,GMZ554
+077557,Coastal waters from Pascagoula Mississippi to Stake Island out 20 NM,GMZ557
+077570,Coastal waters from Port Fourchon Louisiana to Lower Atchafalaya River LA from 20 to 60 NM,GMZ570
+077572,Coastal waters from Southwest Pass of the Mississippi River to Port Fourchon Louisiana from 20 to 60 NM,GMZ572
+077575,Coastal Waters from Stake Island LA to Southwest Pass of the Mississippi River from 20 to 60 nm,GMZ575
+077577,Coastal waters from Pascagoula Mississippi to Stake Island Louisiana out 20 to 60 NM,GMZ577
+077630,North Mobile Bay,GMZ630
+077631,South Mobile Bay,GMZ631
+077632,Mississippi Sound,GMZ632
+077633,Perdido Bay Area,GMZ633
+077634,Pensacola Bay Area including Santa Rosa Sound,GMZ634
+077635,Western Choctawhatchee Bay,GMZ635
+077636,Eastern Choctawhatchee Bay,GMZ636
+077650,Coastal waters from Pensacola FL to Pascagoula MS out 20 NM,GMZ650
+077655,Coastal waters from Okaloosa-Walton County Line to Pensacola FL out 20 NM,GMZ655
+077656,Coastal waters from Chokoloskee to Bonita Beach FL out 20 NM,GMZ656
+077657,Coastal waters from East Cape Sable to Chokoloskee FL out 20 NM,GMZ657
+077670,Waters from Pensacola FL to Pascagoula MS from 20 to 60 NM,GMZ670
+077675,Waters from Okaloosa-Walton County Line to Pensacola FL from 20 to 60 NM,GMZ675
+077676,Waters from Chokoloskee to Bonita Beach FL from 20 to 60 NM,GMZ676
+077730,Apalachee Bay or Coastal Waters From Keaton Beach to Ochlockonee River Fl out to 20 Nm,GMZ730
+077735,St. Andrews Bay Waterways,GMZ735
+077751,Coastal waters from Okaloosa-Walton County Line to Mexico Beach out 20 NM,GMZ751
+077752,Coastal Waters from Mexico Beach to Apalachicola out 20 NM,GMZ752
+077755,Coastal Waters From  Ochlockonee River to Apalachicola FL out to 20 Nm,GMZ755
+077765,Coastal waters from  Suwannee River to Keaton Beach out 20 NM,GMZ765
+077770,Waters from Okaloosa-Walton County Line to Mexico Beach from 20 to 60 NM,GMZ770
+077772,Waters from Mexico Beach to Apalachicola FL from 20 to 60 NM,GMZ772
+077775,Waters from Suwannee River to Apalachicola FL from 20 to 60 NM,GMZ775
+077830,Tampa Bay waters,GMZ830
+077836,Charlotte Harbor and Pine Island Sound,GMZ836
+077850,Coastal waters from Tarpon Springs to Suwannee River FL out 20 NM,GMZ850
+077853,Coastal waters from Englewood to Tarpon Springs FL out 20 NM,GMZ853
+077856,Coastal waters from Bonita Beach to Englewood FL out 20 NM,GMZ856
+077870,Waters from Tarpon Springs to Suwannee River FL out 20 to 60 NM,GMZ870
+077873,Waters from Englewood to Tarpon Springs FL out 20 to 60 NM,GMZ873
+077876,Waters from Bonita Beach to Englewood FL out 20 to 60 NM,GMZ876
+091121,Chequamegon Bay-Bayfield to Oak Point WI,LSZ121
+091140,Grand Portage to Grand Marais MN,LSZ140
+091141,Grand Marais to Taconite Harbor MN,LSZ141
+091142,Taconite Harbor to Silver Bay Harbor MN,LSZ142
+091143,Silver Bay Harbor to Two Harbors MN,LSZ143
+091144,Two Harbors to Duluth MN,LSZ144
+091145,Duluth MN to Port Wing WI,LSZ145
+091146,Port Wing to Sand Island WI,LSZ146
+091147,Sand Island to Bayfield WI,LSZ147
+091148,Oak Point to Saxon Harbor WI,LSZ148
+091150,Outer Apostle Islands Beyond 5 NM from Mainland,LSZ150
+091162,Lake Superior west of a line from Saxon Harbor WI to Grand Portage MN beyond 5NM,LSZ162
+091240,Saxon Harbor WI to Black River MI,LSZ240
+091241,Black River To Ontonagon MI,LSZ241
+091242,Ontonagon to Upper Entrance of Portage Canal MI,LSZ242
+091243,Upper Entrance of Portage Canal to Eagle River MI,LSZ243
+091244,Eagle River to Manitou Island MI,LSZ244
+091245,Manitou Island to Point Isabelle MI,LSZ245
+091246,Point Isabelle to Lower Entrance of Portage Canal MI,LSZ246
+091247,Portage Lake to Huron Island MI to Lower Entrance of Portage Canal To Huron Islands MI Including Keweenaw and Huron Bays,LSZ247
+091248,Huron Islands to Marquette MI,LSZ248
+091249,Marquette to Munising MI,LSZ249
+091250,Munising to Grand Marais MI,LSZ250
+091251,Grand Marais to Whitefish Point MI,LSZ251
+091263,Lake Superior from Saxon Harbor WI to Upper Entrance to Portage Canal MI 5NM off shore to the US/Canadian border including Isle Royale National Park,LSZ263
+091264,Lake Superior from Upper Entrance to Portage Canal to Manitou Island MI 5NM off shore to the US/Canadian Border,LSZ264
+091265,Lake Superior West of Line from Manitou Island to Marquette MI Beyond 5NM from shore,LSZ265
+091266,Lake Superior East of a line from Manitou Island to Marquette MI and West of a line from Grand Marais MI to the US/Canadian Border Beyond 5NM from shore,LSZ266
+091267,Lake Superior from Grand Marais MI to Whitefish Point MI 5NM off shore to the US/Canadian border,LSZ267
+091321,Whitefish Bay (U.S. Portion)/Whitefish Point to Point Iroquois MI,LSZ321
+091322,St. Marys River Point Iroquois to E. Potagannissing Bay,LSZ322
+092043,New Buffalo MI to St Joseph MI,LMZ043
+092046,Michigan City IN to New Buffalo MI,LMZ046
+092080,Lake Michigan Michigan City IN to St. Joseph MI 5 NM offshore to mid-line of lake.,LMZ080
+092221,Green Bay North of line from Cedar River MI to Rock Island Passage,LMZ221
+092248,Seul Choix Point to Point Detour MI,LMZ248
+092250,5NM East of a line from Fairport MI to Rock Island Passage,LMZ250
+092261,Lake Michigan from Seul Choix Point to Rock Island Passage 5NM offshore to Mid Lake,LMZ261
+092323,Grand Traverse Bay south of a line Grand Traverse Light to Norwood MI,LMZ323
+092341,Seul Choix Point to 5NM West of Mackinac Bridge,LMZ341
+092342,Norwood MI to 5NM West of Mackinac Bridge including Little Traverse Bay,LMZ342
+092344,Sleeping Bear Point to Grand Traverse Light MI,LMZ344
+092345,Point Betsie to Sleeping Bear Point MI,LMZ345
+092346,Manistee to Point Betsie MI,LMZ346
+092362,Lake Michigan South of a line from Seul Choix Point to the Mackinac Bridge and North of a line from Charlevoix MI to South Fox Island 5NM offshore,LMZ362
+092364,Lake Michigan from Charlevoix to Point Betsie MI 5NM Offshore to mid lake,LMZ364
+092366,Lake Michigan from Point Betsie to Manistee MI 5NM offshore to Mid Lake,LMZ366
+092521,Green Bay south of line from  Cedar River to Rock Island Passage and north of a line from Oconto WI to Little Sturgeon Bay WI,LMZ521
+092522,Green Bay south of line from  Oconto WI to Little Sturgeon Bay WI,LMZ522
+092541,Rock Island Passage to Sturgeon Bay WI,LMZ541
+092542,Sturgeon Bay to Two Rivers WI,LMZ542
+092543,Two Rivers to Sheboygan WI,LMZ543
+092563,Lake Michigan from Rock Island Passage to Sturgeon Bay WI 5NM offshore to mid lake,LMZ563
+092565,Lake Michigan from Sturgeon Bay to Two Rivers WI 5NM offshore to Mid Lake,LMZ565
+092567,Lake Michigan from Two Rivers to Sheboygan WI 5NM offshore to Mid Lake,LMZ567
+092643,Sheboygan to Port Washington WI,LMZ643
+092644,Port Washington to North Point Light WI,LMZ644
+092645,North Point Light to Wind Point WI,LMZ645
+092646,Wind Point WI to Winthrop Harbor IL,LMZ646
+092669,Lake Michigan from Sheboygan to Port Washington WI 5NM offshore to Mid Lake,LMZ669
+092671,Lake Michigan from Port Washington to North Point Light WI 5NM offshore to Mid Lake,LMZ671
+092673,Lake Michigan from North Point Light to Wind Point WI 5NM offshore to Mid Lake,LMZ673
+092675,Lake Michigan from Wind Point WI to Winthrop Harbor IL 5NM offshore to Mid Lake,LMZ675
+092740,Winthrop Harbor to Wilmette Harbor IL,LMZ740
+092741,Wilmette Harbor to Northerly Island IL,LMZ741
+092742,Northerly Island to Calumet Harbor IL,LMZ742
+092743,Calumet Harbor IL to Gary IN,LMZ743
+092744,Gary to Burns Harbor IN,LMZ744
+092745,Burns Harbor to Michigan City IN,LMZ745
+092777,Lake Michigan from Winthrop Harbor to Wilmette Harbor IL 5NM offshore to Mid Lake,LMZ777
+092779,Lake Michigan from Wilmette Harbor to Michigan City in 5NM offshore to Mid Lake,LMZ779
+092844,St Joseph to South Haven MI,LMZ844
+092845,South Haven to Holland MI,LMZ845
+092846,Holland to Grand Haven MI,LMZ846
+092847,Grand Haven to Whitehall MI,LMZ847
+092848,Whitehall to Pentwater MI,LMZ848
+092849,Pentwater to Manistee MI,LMZ849
+092868,Lake Michigan from Pentwater to Manistee MI 5NM offshore to Mid Lake,LMZ868
+092870,Lake Michigan from Whitehall to Pentwater MI 5NM offshore to Mid Lake,LMZ870
+092872,Lake Michigan from Grand Haven to Whitehall MI 5NM offshore to Mid Lake,LMZ872
+092874,Lake Michigan from Holland to Grand Haven MI 5NM offshore to Mid Lake,LMZ874
+092876,Lake Michigan from South Haven to Holland MI 5NM offshore to Mid lake,LMZ876
+092878,Lake Michigan from St Joseph to South Haven MI 5NM offshore to Mid Lake,LMZ878
+093345,Straits of Mackinac within 5 nm of Mackinac Bridge including Mackinac Island,LHZ345
+093346,St Ignace to False Detour Channel,LHZ346
+093347,5NM East of Mackinac Bridge to Presque Isle Light MI including Bois Blanc Island,LHZ347
+093348,Presque Isle Light to Sturgeon Pt MI Including Thunder Bay National Marine Sanctuary,LHZ348
+093349,Sturgeon Pt to Alabaster MI,LHZ349
+093361,Lake Huron from 5NM east of Mackinac Bridge to Presque Isle Lt  to the US/Canadian border beyond 5 NM from shore,LHZ361
+093362,Lake Huron from Presque Isle Lt. to Sturgeon Point  MI 5NM off shore to US/Canadian border,LHZ362
+093363,Lake Huron from Sturgeon Point to Alabaster MI 5NM off shore to US/Canadian border,LHZ363
+093421,Outer Saginaw Bay SW of Alabaster to Port Austin MI to Inner Saginaw Bay,LHZ421
+093422,Inner Saginaw Bay SW of Point Au Gres to Bay Port MI,LHZ422
+093441,Port Austin to Harbor Beach MI,LHZ441
+093442,Harbor Beach to Port Sanilac MI,LHZ442
+093443,Port Sanilac to Port Huron MI,LHZ443
+093462,Lake Huron from Port Austin to Harbor Beach 5NM Off Shore to the US/Canadian border,LHZ462
+093463,Lake Huron from Harbor Beach to Port Sanilac 5NM Off Shore to US/Canadian border,LHZ463
+093464,Lake Huron from Port Sanilac to Port Huron 5NM Off Shore to US/Canadian border,LHZ464
+094422,St. Clair River,LCZ422
+094423,Detroit River,LCZ423
+094460,Lake St. Clair Open Lake (U.S. Portion),LCZ460
+096020,Upper Niagara River and Buffalo Harbor,LEZ020
+096040,Ripley to Dunkirk NY,LEZ040
+096041,Dunkirk to Buffalo NY,LEZ041
+096061,Ripley to Buffalo NY extending from 5NM off shoreline to US-Canadian border,LEZ061
+096142,Maumee Bay to Reno Beach OH,LEZ142
+096143,Reno Beach to The Islands OH,LEZ143
+096144,The Islands to Vermilion OH,LEZ144
+096145,Vermilion to Avon Point OH,LEZ145
+096146,Avon Point to Willowick OH,LEZ146
+096147,Willowick to Geneva-on-the Lake OH,LEZ147
+096148,Geneva-on-the-Lake to Conneaut OH,LEZ148
+096149,Conneaut OH to Ripley NY,LEZ149
+096162,Detroit River Lt. to Maumee Bay OH to Reno Beach OH beyond 5NM offshoreline to US-Canadian border,LEZ162
+096163,Reno Beach to The Islands OH beyond 5NM off shoreline to US-Canadian border,LEZ163
+096164,The Islands to Vermilion OH beyond 5 nm off shoreline to US-Canadian border,LEZ164
+096165,Vermilion to Avon Point OH beyond 5 nm off shoreline to US-Canadian border,LEZ165
+096166,Avon Point to Willowick OH beyond 5 nm off shoreline to US-Canadian border,LEZ166
+096167,Willowick to Geneva-on-the-Lake OH beyond 5NM off shoreline to US-Canadian border,LEZ167
+096168,Geneva-on-the-Lake to Conneaut OH beyond 5 nm off shoreline to US-Canadian border,LEZ168
+096169,Conneaut OH to Ripley NY beyond 5 nm off shoreline to US-Canadian border,LEZ169
+096444,Michigan Waters of Lake Erie from Detroit River to North Cape MI,LEZ444
+097030,Lower Niagara River,LOZ030
+097042,Niagara River to Hamlin Beach NY,LOZ042
+097043,Hamlin Beach to Sodus Bay NY,LOZ043
+097044,Sodus Bay to Mexico Bay NY,LOZ044
+097045,Mexico Bay NY to the St. Lawrence River,LOZ045
+097062,Niagara River to Hamlin Beach NY beyond 5NM off shoreline to US-Canadian border,LOZ062
+097063,Hamlin Beach to Sodus Bay NY beyond 5NM off shoreline to US-Canadian border,LOZ063
+097064,Sodus Bay to Mexico Bay NY beyond 5NM off shoreline to US-Canadian border,LOZ064
+097065,Mexico Bay NY to the St. Lawrence River beyond 5NM off shoreline to US-Canadian border,LOZ065
+098022,St. Lawrence River above Ogdensburg NY,SLZ022
+098024,St. Lawrence River from Ogdensburg to St. Regis NY,SLZ024
