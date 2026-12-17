@@ -52,6 +52,7 @@ pub fn transcribe(args: &Args, queue: Receiver<Clip>, tx: SyncSender<Alert>) -> 
         if let Some(mut a) = clip.alert {
             a.body = format!("{} [unverified transcript] {text}", a.title);
             if args.forward_transcripts {
+                a.queued = std::time::Instant::now();
                 tx.send(a)?;
             } else {
                 println!("{}", a.body);
@@ -91,6 +92,17 @@ pub fn listen(
         .build();
     let mut buffer = [0; 4096];
     let mut carry = 0;
+    let mut fast = crate::fast::Matcher::default();
+    let enqueue = |alert: &Alert, sample: u64, source: &str| -> Result<()> {
+        if args.timings {
+            eprintln!(
+                "header={source} input_ms={:.2}",
+                sample as f64 * 1000. / args.rate as f64
+            )
+        }
+        tx.try_send(alert.clone())
+            .context("alert delivery queue unavailable")
+    };
     let mut detected = false;
     let mut active = false;
     let mut accepted = None;
@@ -123,7 +135,18 @@ pub fn listen(
                 .0
                 .iter()
                 .map(|b| i16::from_le_bytes(*b) as f32);
-            for message in rx.iter_messages(pcm) {
+            for event in rx.iter_events(pcm) {
+                let sample = event.input_sample_counter();
+                if args.fast
+                    && let Some(h) = fast.early(&event, args.rate)
+                    && let Some(a) = locations.route(args, &h)
+                {
+                    detected = true;
+                    enqueue(&a, sample, "matching-pair")?;
+                }
+                let Some(message) = event.into_message_ok() else {
+                    continue;
+                };
                 match message {
                     Message::StartOfMessage(h) => {
                         samples.clear();
@@ -131,12 +154,14 @@ pub fn listen(
                         active = true;
                         elapsed = 0;
                         accepted = locations.route(args, &h);
-                        if let Some(a) = &accepted {
-                            tx.try_send(a.clone())
-                                .context("alert delivery queue unavailable")?
+                        if let Some(a) = &accepted
+                            && !fast.sent_recently(h.message(), sample, args.rate)
+                        {
+                            enqueue(a, sample, "transport")?
                         }
                     }
                     Message::EndOfMessage => {
+                        fast = Default::default();
                         if accepted.is_some() {
                             submit(accepted.take(), &mut samples)
                         }

@@ -67,3 +67,35 @@ print('test voice')
             ).stdout
             self.assertIn(b"Weather radio", out)
             self.assertNotIn(b"channel", out)
+
+    def test_fast_mode_deduplicates(self):
+        out = run(self.audio, "--simulate", "-t", "2", "--fast", "--timings")
+        self.assertEqual(out.stdout.count(b"RWT"), 1)
+        self.assertIn(b"header=matching-pair", out.stderr)
+        self.assertIn(b"queued_to_write_ms=", out.stderr)
+
+    def test_fast_mode_keeps_filters(self):
+        self.assertFalse(run(self.audio, "--fast", "--simulate").stdout)
+        self.assertFalse(
+            run(self.audio, "--fast", "--simulate", "-t", "2", "-l", "006085").stdout
+        )
+
+    def test_format_options(self):
+        out = run(
+            self.audio, "--simulate", "-t", "2", "--compact", "--prefix", "WX"
+        ).stdout
+        self.assertIn(b"WX Required Weekly Test", out)
+        self.assertIn(b"ANZ530", out)
+        self.assertNotIn(b"LABTEST", out)
+
+    def test_fast_fallback_on_disagreement(self):
+        from sim.player import burst
+
+        silence = bytes(2 * RATE)
+        pcm = silence
+        for area in ["006085", "006087", "006085"]:
+            pcm += burst(f"ZCZC-WXR-RWT-{area}+0015-0011200-LABTEST -") + silence
+        out = run(pcm + silence * 4, "--simulate", "-t", "2", "--fast", "--timings")
+        self.assertIn(b"header=transport", out.stderr)
+        self.assertNotIn(b"matching-pair", out.stderr)
+        self.assertEqual(out.stdout.count(b"Santa Clara"), 1)

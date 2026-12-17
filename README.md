@@ -38,7 +38,35 @@ Use `--host 192.168.1.20:4403` instead of a serial path for TCP. With neither op
 | `--ntfy https://server/topic` | Also post accepted messages using curl. The title is the decoded event. Use a trusted private topic |
 | `--simulate` | Local packet inspection only. Conflicts with host, port and ntfy |
 
-Each radio connection requests configuration and waits for a matching completion ID. Failed connections get up to three attempts. Messages split at UTF-8 boundaries up to 200 bytes with a 20-second interval between live packets. Writes with uncertain results are not retried. Delivery and speech workers run separately from audio ingestion. Watch stderr for failures and queue limits.
+### Running with meshtasticd
+
+With a configured local daemon and SDR, use the following pipeline. This is a live broadcast command. Choose the frequency and channel for your station.
+
+```sh
+rtl_fm -f 162550000 -s 48000 -r 48000 | target/release/Meshtastic-SAME-EAS-Alerter --meshtasticd --alert-channel 0 --fast --timings
+```
+
+The default daemon endpoint is 127.0.0.1:4403. Use `--meshtasticd 127.0.0.1:4404` for another port. Choose only one of meshtasticd, host, port or simulation. The daemon owns the radio. Keep its plaintext TCP API on loopback or a trusted network.
+
+Both TCP options connect at startup, skip the node database (configuration ID 69420), reuse the connection, drain unsolicited data and send a heartbeat every 30 seconds while idle. An idle disconnect triggers reconnection. Connection failures retry after five seconds while idle. A pending write uses up to three connection attempts by default. Uncertain writes are never automatically replayed. Serial opens on demand per packet. See the [Meshtastic protocol guide](https://github.com/meshtastic/meshtastic-sdk/blob/main/docs/protocol.md).
+
+For unattended operation, [etc/systemd](etc/systemd) contains a sample service, launcher and environment file for Debian or Raspberry Pi OS. Review before installing. Create a dedicated same-alerter user with SDR access, check the plugdev group exists, and install rtl_fm and meshtasticd. Place the release binary and executable same-receiver in /usr/local/bin. Copy same-alerter.env to /etc/default/same-alerter and set FREQUENCY_HZ and ALERT_CHANNEL. Install same-alerter.service in /etc/systemd/system, reload systemd and start the service when ready to broadcast. Monitor with `journalctl -fu same-alerter`. The example suppresses weekly tests.
+
+### Latency and formatting
+
+| Option | Effect |
+|---|---|
+| `--fast` | Forward after two consecutive matching parsed SAME headers within 10 seconds. The normal decoder handles disagreements. The final matching header is suppressed to avoid duplicate delivery. Speech capture still follows the normal decoder. |
+| `--timings` | Print audio position from stream start and elapsed queue-to-write time per packet. The write measurement includes any pacing and connection delays. |
+| `--packet-gap-ms 2000` | Minimum spacing between live writes, 0–60000 ms. Former default was 20000. Increase for slow links or busy meshes. |
+| `--packet-bytes 200` | Split text at UTF-8 boundaries, 40–200 bytes per packet. |
+| `--attempts 3` | 1–8 foreground connection attempts. |
+| `--timeout-ms 10000` | Connect and I/O timeout, 100–60000 ms per operation. |
+| `--prefix WX --compact` | Add a label and omit issuer and callsign to save airtime. |
+
+Fast mode is opt-in. A pair of identically corrupted headers could pass before a third burst arrives. Location and test filters always apply. Notification delivery and speech recognition use separate workers. Monitor stderr for queue limits and failed sends.
+
+Try `python3 sim/player.py --fast --timings --realtime` without hardware. For a reproducible benchmark run `python3 sim/latency.py target/release/Meshtastic-SAME-EAS-Alerter --fast` and repeat without --fast. Each run uses a new process, 10 ms audio blocks, one second of initial silence and a TCP loopback device with 100 ms configuration delay. The timer measures from the first header tone to the complete text packet at the TCP endpoint. It excludes the initial silence and radio airtime.
 
 ### Areas
 
@@ -79,7 +107,7 @@ Tested with the 2026-12-16 Lite image. The script builds a static ARM64 binary, 
 
 Run `just check` or see [.github/workflows/check.yml](.github/workflows/check.yml) for individual commands. Tests require Python 3 and curl. A loopback test emulates the radio config exchange, decodes a broadcast and checks the ntfy POST. Use `cargo audit` for RustSec dependency advisories.
 
-The receiver lives in src/audio.rs, routing in src/alert.rs, radio framing in src/mesh.rs and CLI and delivery in src/main.rs.
+The receiver lives in src/audio.rs, routing in src/alert.rs, radio framing in src/mesh.rs fast matching in src/fast.rs, settings in src/config.rs and delivery workers in src/delivery.rs. src/main.rs coordinates the pipeline.
 
 ![Example alert](images/Flood.jpg)
 

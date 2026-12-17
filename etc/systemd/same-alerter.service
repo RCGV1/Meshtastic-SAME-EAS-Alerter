@@ -1,0 +1,20 @@
+[Unit]
+Description=NOAA SAME to meshtasticd
+After=meshtasticd.service
+Wants=meshtasticd.service
+
+[Service]
+Type=simple
+User=same-alerter
+SupplementaryGroups=plugdev
+EnvironmentFile=/etc/default/same-alerter
+ExecStart=/usr/local/bin/same-receiver
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

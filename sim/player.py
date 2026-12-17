@@ -50,6 +50,8 @@ def fixture(marine=False, voice=b"", noise=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--marine", action="store_true")
+    parser.add_argument("--fast", action="store_true")
+    parser.add_argument("--timings", action="store_true")
     parser.add_argument("--speak", action="store_true")
     parser.add_argument("--realtime", action="store_true")
     parser.add_argument("--noise", type=int, default=0)
@@ -63,6 +65,10 @@ def main():
         subprocess.run(["cargo", "build", "--locked"], cwd=ROOT, check=True)
         binary = ROOT / "target" / "debug" / APP
     command = [str(binary.resolve()), "--simulate", "--test-channel", "2"]
+    if args.fast:
+        command.append("--fast")
+    if args.timings:
+        command.append("--timings")
     if args.speak:
         command.append("--speak")
     if args.transcribe:

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${FREQUENCY_HZ:?Set FREQUENCY_HZ to your local NOAA station}"
+: "${ALERT_CHANNEL:?Choose the configured mesh channel}"
+args=(--meshtasticd "${DAEMON_ADDRESS:-127.0.0.1:4403}" --alert-channel "$ALERT_CHANNEL"
+      --packet-gap-ms "${PACKET_GAP_MS:-2000}" --hops "${HOPS:-3}" --timings)
+if [[ -n ${LOCATIONS:-} ]]; then args+=(--locations "$LOCATIONS"); fi
+if [[ -n ${PREFIX:-} ]]; then args+=(--prefix "$PREFIX"); fi
+if [[ ${FAST:-0} == 1 ]]; then args+=(--fast); fi
+if [[ ${COMPACT:-0} == 1 ]]; then args+=(--compact); fi
+rtl_fm -f "$FREQUENCY_HZ" -s 48000 -r 48000 | Meshtastic-SAME-EAS-Alerter "${args[@]}"

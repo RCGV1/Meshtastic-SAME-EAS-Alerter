@@ -7,6 +7,7 @@ use strum::EnumMessage;
 #[derive(Clone, Debug)]
 pub struct Alert {
     pub channel: u32,
+    pub queued: std::time::Instant,
     pub title: String,
     pub body: String,
 }
@@ -77,14 +78,22 @@ impl Locations {
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        let title = event.to_string();
+        let title = match &args.prefix {
+            Some(prefix) => format!("{prefix} {event}"),
+            None => event.to_string(),
+        };
         let issuer = hdr.originator().get_detailed_message().unwrap_or("Unknown");
-        let body = format!(
-            "{title} ({}) — {area}. {issuer} {}",
-            hdr.event_str(),
-            hdr.callsign().trim()
-        );
+        let body = if args.compact {
+            format!("{title} ({}) — {area}", hdr.event_str())
+        } else {
+            format!(
+                "{title} ({}) — {area}. {issuer} {}",
+                hdr.event_str(),
+                hdr.callsign().trim()
+            )
+        };
         Some(Alert {
+            queued: std::time::Instant::now(),
             channel,
             title,
             body,
