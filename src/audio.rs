@@ -40,6 +40,7 @@ fn recognize(args: &Args, samples: &[u8]) -> Result<String> {
 pub fn transcribe(args: &Args, queue: Receiver<Clip>, tx: SyncSender<Alert>) -> Result<()> {
     let mut failed = false;
     for clip in queue {
+        let start = std::time::Instant::now();
         let text = match recognize(args, &clip.samples) {
             Ok(t) if t.is_empty() => continue,
             Ok(t) => t,
@@ -49,6 +50,13 @@ pub fn transcribe(args: &Args, queue: Receiver<Clip>, tx: SyncSender<Alert>) -> 
                 continue;
             }
         };
+        if args.timings {
+            eprintln!(
+                "voice_seconds={:.3} transcription_ms={:.1}",
+                clip.samples.len() as f64 / (2.0 * args.rate as f64),
+                start.elapsed().as_secs_f64() * 1000.
+            );
+        }
         if let Some(mut a) = clip.alert {
             a.body = format!("{} [unverified transcript] {text}", a.title);
             if args.forward_transcripts {
@@ -108,6 +116,9 @@ pub fn listen(
     let mut accepted = None;
     let mut samples = Vec::new();
     let mut elapsed = 0usize;
+    let mut started = 0;
+    let mut last_burst = None;
+    let voice_limit = args.rate as usize * 2 * args.voice_seconds as usize;
     let mut dropped = false;
     let mut submit = |alert: Option<Alert>, samples: &mut Vec<u8>| {
         if !samples.is_empty()
@@ -137,6 +148,9 @@ pub fn listen(
                 .map(|b| i16::from_le_bytes(*b) as f32);
             for event in rx.iter_events(pcm) {
                 let sample = event.input_sample_counter();
+                if event.burst().is_some() {
+                    last_burst = Some(sample);
+                }
                 if args.fast
                     && let Some(h) = fast.early(&event, args.rate)
                     && let Some(a) = locations.route(args, &h)
@@ -152,6 +166,7 @@ pub fn listen(
                         samples.clear();
                         detected = true;
                         active = true;
+                        started = sample;
                         elapsed = 0;
                         accepted = locations.route(args, &h);
                         if let Some(a) = &accepted
@@ -161,6 +176,19 @@ pub fn listen(
                         }
                     }
                     Message::EndOfMessage => {
+                        // sameold 0.6 emits a synthetic EOM on idle just after 135 s.
+                        // Only bypass that timeout for explicitly extended captures.
+                        let age = sample.saturating_sub(started);
+                        let timeout = u64::from(args.rate) * 135;
+                        if active
+                            && args.voice_seconds > 135
+                            && age > timeout
+                            && age <= timeout + u64::from(args.rate) / 10
+                            && last_burst
+                                .is_none_or(|b| sample.saturating_sub(b) > u64::from(args.rate))
+                        {
+                            continue;
+                        }
                         fast = Default::default();
                         if accepted.is_some() {
                             submit(accepted.take(), &mut samples)
@@ -177,7 +205,14 @@ pub fn listen(
             if args.transcribe.is_some() && accepted.is_some() {
                 samples.extend(data)
             }
-            if elapsed >= args.rate as usize * 2 * 120 {
+            if elapsed >= voice_limit {
+                if !samples.is_empty() {
+                    samples.truncate(voice_limit);
+                    eprintln!(
+                        "Reached alert capture limit of {} seconds",
+                        args.voice_seconds
+                    );
+                }
                 if accepted.is_some() {
                     submit(accepted.take(), &mut samples)
                 }

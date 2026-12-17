@@ -80,7 +80,7 @@ See [speech setup](speech/README.md). The optional adapter receives signed littl
 python3 sim/player.py --voice speech.raw --transcribe speech/transcribe
 ```
 
-On the receiver, `--transcribe speech/transcribe` captures accepted alert audio until end-of-message, EOF or 120 seconds. The header goes out independently. Transcripts are labeled unverified and displayed locally. Explicit `--forward-transcripts` also sends them to the alert's selected channel and configured ntfy topic. This is experimental. Test in simulation first.
+On the receiver, `--transcribe speech/transcribe` captures accepted alert audio until end-of-message, EOF or 120 seconds. For long recordings use `--voice-seconds 180` (range 10–300). Above 135 seconds the receiver can continue through the decoder’s idle timeout, so a missing end marker can include unrelated audio. With `--timings`, stderr shows the captured duration and recognition time. The header goes out independently. Transcripts are labeled unverified and displayed locally. Explicit `--forward-transcripts` also sends them to the alert's selected channel and configured ntfy topic. This is experimental. Test in simulation first.
 
 Use `--forecast-seconds 30` with transcription for local monitoring of audio between alerts. These timed windows can include station IDs, noise or parts of announcements. They never trigger mesh alerts. Choose windows longer than inference time. Three clips can wait in memory before new clips are dropped with a warning.
 

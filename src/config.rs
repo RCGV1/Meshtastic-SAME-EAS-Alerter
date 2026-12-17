@@ -60,6 +60,9 @@ pub struct Args {
     /// Offline executable reading PCM stdin, printing plain text
     #[arg(long)]
     pub transcribe: Option<String>,
+    /// Maximum alert audio capture in seconds (extend for long archived recordings)
+    #[arg(long, default_value_t=120, value_parser=clap::value_parser!(u32).range(10..=300))]
+    pub voice_seconds: u32,
     /// Forward unverified alert speech on the selected channel (local only by default)
     #[arg(long, requires = "transcribe", conflicts_with = "coast_guard")]
     pub forward_transcripts: bool,

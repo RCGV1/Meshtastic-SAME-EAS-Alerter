@@ -99,3 +99,29 @@ print('test voice')
         self.assertIn(b"header=transport", out.stderr)
         self.assertNotIn(b"matching-pair", out.stderr)
         self.assertEqual(out.stdout.count(b"Santa Clara"), 1)
+
+    def test_extended_voice_reaches_real_end_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / "duration"
+            adapter.write_text("""#!/usr/bin/env python3
+import sys
+raw = sys.stdin.buffer.read()
+assert b'late words' in raw
+print('full clip')
+""")
+            adapter.chmod(0o755)
+            voice = bytes(RATE * 2 * 138) + b"late words"
+            result = run(
+                fixture(voice=voice),
+                "--simulate",
+                "-t",
+                "0",
+                "--transcribe",
+                adapter,
+                "--voice-seconds",
+                "180",
+                "--timings",
+            )
+            self.assertIn(b"full clip", result.stdout)
+            self.assertIn(b"transcription_ms=", result.stderr)
+            self.assertNotIn(b"capture limit", result.stderr)
