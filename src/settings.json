@@ -45,7 +45,9 @@
 ["LIVE_SECONDS","Repeated alert chunks · seconds","0","0 or 5–29"],
 ["DRAFT_SECONDS","Live drafts · seconds","2",["2","3","4","0"]],
 ["FORECAST_SECONDS","Routine speech · seconds","6","0 or 5–180"],
-["FORWARD_TRANSCRIPTS","Forward alert transcripts as text","0",["0","1"]]
+["FORWARD_TRANSCRIPTS","Forward alert transcripts as text","0",["0","1"]],
+["EARLY_TRANSCRIPT","Send first stable sentence early","0",["0","1"]],
+["TRANSCRIPT_MODE","Transcript length","full",["full","concise"]]
 ]],
 ["Recordings",[
 ["RECORD_ALERTS","Save alert audio","0",["0","1"]],

@@ -93,8 +93,12 @@ class Web(unittest.TestCase):
         self.assertEqual(cfg["values"]["DELIVERY"], "0")
         self.assertEqual(cfg["values"]["ALERT_APP"], "critical")
         cfg["confirm"] = True
-        for key, bad in [("DELIVERY", "1"), ("DRAFT_SECONDS", "1"), ("FORECAST_SECONDS", "3")]:
+        for key, bad in [("DELIVERY", "1"), ("DRAFT_SECONDS", "1"), ("FORECAST_SECONDS", "3"), ("TRANSCRIPT_MODE", "smart")]:
             self.req("/settings", 400, dict(cfg, values={**cfg["values"], key: bad}))
+        self.assertEqual(cfg["values"]["TRANSCRIPT_MODE"], "full")
+        self.assertEqual(cfg["values"]["EARLY_TRANSCRIPT"], "0")
+        self.assertEqual(cfg["values"]["FORWARD_TRANSCRIPTS"], "0")
+        cfg["values"]["TRANSCRIPT_MODE"] = "concise"
         cfg["values"]["DRAFT_SECONDS"] = "3"
         self.req("/settings", 200, cfg)
         self.req("/settings", 400, cfg)

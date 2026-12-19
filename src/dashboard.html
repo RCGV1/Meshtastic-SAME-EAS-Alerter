@@ -484,6 +484,8 @@ async function control(path,body){
   return v
 }
 const hints={
+ EARLY_TRANSCRIPT:'With forwarding on, send one provisional text after two matching speech passes. The final pass can differ.',
+ TRANSCRIPT_MODE:'Full sends numbered text. Concise sends up to two sentence excerpts. Forwarding must be on.',
  FREQUENCY_HZ:'Retunes after current work finishes',LOCATIONS:'Leave blank for all areas',PREFIX:'Shown before alert titles',
  FAST:'Send after two matching headers',HEALTH_SECONDS:'Interval between log entries',
  ALERT_APP:'Tests never trigger phone alerts',ROUTES:'SAME code to channel',CHANNEL_POLICY:'Phone alerts by channel',

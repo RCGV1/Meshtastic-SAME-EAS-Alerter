@@ -102,6 +102,20 @@ while n:=sys.stdin.buffer.read(4):
         self.assertEqual((self.root/'loaded').read_text().splitlines(),['small'])
         self.assertIsNone(self.proc.poll())
 
+    def test_speech_off_releases_alert_before_next_edit(self):
+        self.feed()
+        self.save(SAME_MODEL="off", TEST_CHANNEL="2")
+        def channel_is(n):
+            self.feed()
+            return self.state()["config"]["test"] == n
+        self.until(lambda: channel_is(2))
+        self.feed(fixture())
+        self.feed(bytes(6 * RATE * 2))
+        self.until(lambda: any(e["kind"] == "packet" for e in self.state()["events"]))
+        self.save(TEST_CHANNEL="4")
+        self.until(lambda: channel_is(4))
+        self.assertIsNone(self.proc.poll())
+
     def test_retune_waits_for_alert_worker_and_wav(self):
         pcm = fixture(voice=bytes(6*RATE*2))
         split = 11*RATE*2

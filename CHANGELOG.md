@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.9.0-beta.2
+
+### Earlier speech over Meshtastic
+
+- Enable **Send first stable sentence early** under **Settings → Speech** alongside transcript forwarding. Two successive decodes must agree on a complete, relevant sentence before the receiver queues one provisional text. Both options start off.
+- Choose **Full** for numbered, sentence-aware packets or **Concise** for up to two excerpts, including any early message. Full mode preserves the complete final transcript, so an early sentence may repeat or change.
+- The SAME header goes first. All speech uses ordinary text and stays independent of phone alert decisions. The dashboard retains the full transcript.
+- Align alert audio with the decoder sample clock so different input block sizes produce consistent captures. Release the settings hold at alert end even when speech is disabled.
+
+Speech can mishear places, times and cancellations. Test with archived recordings before enabling forwarding. Physical Pi performance and over-the-air delivery still need validation.
+
+[Compare with beta 1](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/compare/v0.9.0-beta.1...v0.9.0-beta.2)
+
 ## v0.9.0-beta.1
 
 Hardware testing prerelease for 64-bit Raspberry Pi OS. The stable v0.8.0 release remains available.

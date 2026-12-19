@@ -12,6 +12,7 @@ mod preview;
 mod record;
 mod reload;
 mod sources;
+mod transcript;
 #[cfg(unix)]
 mod web;
 mod worker;

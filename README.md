@@ -10,7 +10,7 @@
 
 Listen to NOAA Weather Radio, decode **Specific Area Message Encoding (SAME)** headers, and forward alerts for your area over Meshtastic. The Rust receiver can run offline. It can send the first packet as soon as it confirms the header, while the spoken bulletin is still playing.
 
-**[v0.9.0-beta.1 · Hardware beta](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/tag/v0.9.0-beta.1)** · [Pi setup](etc/pi/README.md) · [Receiver reference](docs/receiver.md) · [Speech](speech/README.md) · [Changelog](CHANGELOG.md)
+**[v0.9.0-beta.2 · Hardware beta](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/tag/v0.9.0-beta.2)** · [Pi setup](etc/pi/README.md) · [Receiver reference](docs/receiver.md) · [Speech](speech/README.md) · [Changelog](CHANGELOG.md)
 
 **Getting started** · Leave the dashboard on **Receive only** while you set up. Use `--simulate` for recordings. Keep your usual official alerts enabled alongside this beta.
 
@@ -37,7 +37,7 @@ Captured in the iPhone Simulator using a debug build of the [Meshtastic Apple cl
 
 Use **64-bit Raspberry Pi OS**, an antenna and an RTL-SDR, compatible SoapySDR receiver or scanner audio input. The full bundle includes the receiver, WXWhisper and both English speech models. Allow space for the 2 GB download, extraction, installation and recordings.
 
-1. Download [install-arm64.tar](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/install-arm64.tar) and [SHA256SUMS](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/SHA256SUMS) into an empty directory.
+1. Download [install-arm64.tar](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.2/install-arm64.tar) and [SHA256SUMS](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.2/SHA256SUMS) into an empty directory.
 2. Check the download and start the dashboard. Stop if verification fails.
 
    ```sh
@@ -51,7 +51,7 @@ Use **64-bit Raspberry Pi OS**, an antenna and an RTL-SDR, compatible SoapySDR r
 4. Choose your input, station and six-digit [SAME area codes](data/us.csv). Leave **Mesh output** on **Receive only**. Press **Start receiver**, listen to the station and check reception during a scheduled test.
 5. To send live alerts, configure meshtasticd separately. Confirm the channel, area filters and phone policy before enabling delivery. Keep the dashboard and daemon off the public internet.
 
-Already using the managed Pi service? Download the [smaller update](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/update-arm64.tar.gz) and follow the [update and rollback guide](etc/pi/README.md#update-and-rollback). The update reuses installed weights. Schedule upgrades between alerts because service restarts interrupt reception. For an older standalone installation, use the full bundle and review the settings before switching over.
+Already using the managed Pi service? Download the [smaller update](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.2/update-arm64.tar.gz) and follow the [update and rollback guide](etc/pi/README.md#update-and-rollback). The update reuses installed weights. Schedule upgrades between alerts because service restarts interrupt reception. For an older standalone installation, use the full bundle and review the settings before switching over.
 
 ## Choose an input
 
@@ -80,6 +80,10 @@ Meshtastic `ALERT_APP` packets can trigger urgent phone notifications. A success
 Tests are ignored unless a test channel is configured. Test packets, statements, follow-up fragments and transcripts always use ordinary text. Keep the receiver clock accurate. SAME headers contain no year or authentication, so recorded warnings may appear current.
 
 The dashboard can show local captions, save alert WAVs and display packet activity. [WXWhisper](https://github.com/RCGV1/WXWhisper) speech recognition is optional. It can mishear locations, times and cancellations. Speech never decides whether to issue an alert. Routine forecasts and [Canadian Coast Guard marine monitoring](docs/receiver.md#canadian-coast-guard) stay local.
+
+### Forward speech as text
+
+In **Settings → Speech**, turn on **Forward alert transcripts as text** and choose **Transcript length**. Forwarding starts off. Enable **Send first stable sentence early** for one provisional text while speech is still on air. It requires two matching decodes and can still be wrong. **Full** numbers all parts and prefers sentence boundaries. **Concise** sends at most two unverified excerpts. The complete transcript stays available locally in either mode. See [transcript forwarding](docs/receiver.md#transcript-forwarding) for limits and command-line options.
 
 ## Try it without hardware
 

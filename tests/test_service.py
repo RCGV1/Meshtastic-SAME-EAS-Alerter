@@ -91,6 +91,11 @@ class Service(unittest.TestCase):
                 self.assertIn("--alert-app\nall", result)
                 self.assertIn(f"--preview-seconds\n{seconds}", result)
                 self.assertNotIn("--live-seconds", result)
+            self.assertNotIn("--forward-transcripts", result)
+            env.update(EARLY_TRANSCRIPT="1", FORWARD_TRANSCRIPTS="1", TRANSCRIPT_MODE="concise", LIVE_SECONDS="0")
+            result = subprocess.check_output([LAUNCHER], env=env, text=True)
+            self.assertIn("--early-transcript", result)
+            self.assertIn("--forward-transcripts\n--transcript-mode\nconcise", result)
             env["SAME_MODEL"] = "off"
             result = subprocess.check_output([LAUNCHER], env=env, text=True)
             self.assertIn("--record-dir", result)

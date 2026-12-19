@@ -195,6 +195,12 @@ pub fn runtime(v: Values, dir: &Path, external: bool) -> Result<crate::Args> {
         a.transcribe = Some("wxwhisper".into());
         a.persistent = true;
         a.forward_transcripts = v["FORWARD_TRANSCRIPTS"] == "1";
+        a.early_transcript = a.forward_transcripts && v["EARLY_TRANSCRIPT"] == "1";
+        a.transcript_mode = if v["TRANSCRIPT_MODE"] == "concise" {
+            crate::transcript::Mode::Concise
+        } else {
+            crate::transcript::Mode::Full
+        };
         let seconds = |k: &str| v[k].parse::<u32>().ok().filter(|n| *n > 0);
         a.preview_seconds = if v["PREVIEW_SECONDS"] == "auto" {
             Some(if v["SAME_MODEL"] == "small" { 5 } else { 8 })

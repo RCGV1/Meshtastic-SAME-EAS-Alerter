@@ -127,6 +127,17 @@ pub struct Args {
     /// Forward unverified alert speech on the selected channel (local only by default)
     #[arg(long, requires = "transcribe", conflicts_with = "coast_guard")]
     pub forward_transcripts: bool,
+    /// Also send one provisional sentence confirmed across two persistent decodes
+    #[arg(long, requires_all=["forward_transcripts","persistent"])]
+    pub early_transcript: bool,
+    /// Forward the complete transcript or at most two unverified sentence excerpts
+    #[arg(
+        long,
+        value_enum,
+        default_value = "full",
+        requires = "forward_transcripts"
+    )]
+    pub transcript_mode: crate::transcript::Mode,
     /// Print non-alert audio transcripts locally in windows of this many seconds
     #[arg(long,requires="transcribe",value_parser=clap::value_parser!(u32).range(5..=180))]
     pub forecast_seconds: Option<u32>,

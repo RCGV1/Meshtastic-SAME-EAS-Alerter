@@ -73,6 +73,12 @@ Recording also works when SAME_MODEL=off. At 48 kHz each minute uses 5.76 MB. Th
 
 Text may mishear places, times, hazards or cancellations. Mesh delivery uses the decoded header. The service keeps a single WXWhisper model in RAM between clips. Repeated short chunks trade context for latency. If the journal shows queue drops or transcription time approaches chunk duration, choose Small or turn speech off.
 
+## Transcript forwarding
+
+Under **Settings → Speech**, enable a speech model and **Forward alert transcripts as text**. Choose **Full** for numbered, sentence-aware text or **Concise** for at most two complete unverified excerpts. The full transcript remains local. The SAME header is independent. Forwarded speech uses ordinary text only.
+
+CLI service settings are `FORWARD_TRANSCRIPTS=1` and `TRANSCRIPT_MODE=full` or `TRANSCRIPT_MODE=concise`. Enable **Send first stable sentence early** or set `EARLY_TRANSCRIPT=1` to allow one provisional text during the alert. This adds inference work and can send incorrect details. Leave `LIVE_SECONDS=0`. Forwarding defaults to off. Concise mode can omit important context or send no follow-up if no relevant sentence fits. A 200-byte payload budget leaves the most room. Check the results in receive-only mode first.
+
 ## Phone alerts
 
 The first mesh packet of an eligible SAME header uses Meshtastic ALERT_APP (port 11), which may trigger an urgent phone notification. All other packets use TEXT_MESSAGE_APP. A channel-specific policy overrides the default.

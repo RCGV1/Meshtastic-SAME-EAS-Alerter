@@ -157,3 +157,78 @@ print('successful retry',flush=True)
             self.assertEqual(
                 ports, [b"mesh_port=ALERT_APP", b"mesh_port=TEXT_MESSAGE_APP"]
             )
+
+    def test_concise_forwarding_limits_only_speech(self):
+        from test_mesh_options import pcm
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp, "words")
+            exe.write_text("#!/bin/sh\ncat >/dev/null\necho 'Please stand by. Winds near 60 mph. Warning until 9 PM. Take shelter now!'\n")
+            exe.chmod(0o755)
+            args = ["--simulate", "--timings", "--transcribe", exe, "--forward-transcripts",
+                    "--route", "006085=2,006087=3", "--channel-policy", "3=off"]
+            data = pcm("TOR")
+            full = run(data, *args)
+            brief = run(data, *args, "--transcript-mode", "concise")
+            self.assertIn(b"Please stand by.", full.stdout)
+            self.assertNotIn(b"Please stand by.", brief.stdout)
+            self.assertNotIn(b"Winds near", brief.stdout)
+            for channel in (2, 3):
+                selector = f"channel={channel} ".encode()
+                packets = [p for p in brief.stdout.splitlines() if selector in p]
+                self.assertEqual(len(packets), 3)
+                self.assertIn(packets[0], full.stdout.splitlines())
+                self.assertTrue(packets[1].endswith(b"TOR 1/2 [unverified excerpt] Warning until 9 PM."))
+                self.assertTrue(packets[2].endswith(b"TOR 2/2 [unverified excerpt] Take shelter now!"))
+            self.assertEqual(brief.stderr.count(b"mesh_port=ALERT_APP"), 1)
+            self.assertEqual(brief.stderr.count(b"mesh_port=TEXT_MESSAGE_APP"), 5)
+
+    def test_mode_never_enables_forwarding(self):
+        for flags in (["--early-transcript"], ["--forward-transcripts", "--early-transcript"], ["--transcript-mode", "concise"],
+                      ["--forward-transcripts", "--transcript-mode", "invalid"]):
+            result = run(b"", "--simulate", "--transcribe", "unused", *flags, check=False)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_early_speech_requires_agreement_and_keeps_final(self):
+        import subprocess
+        from test_mesh_options import pcm
+        from test_pipeline import BIN
+
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp, "worker")
+            exe.write_text("""#!/usr/bin/env python3
+from pathlib import Path
+import sys, struct
+print("WX1", flush=True)
+while size := sys.stdin.buffer.read(4):
+    seconds = len(sys.stdin.buffer.read(struct.unpack("<I", size)[0])) // 96000
+    line = "Winds near 40 mph." if seconds == 6 else "Winds near 60 mph."
+    print(line + " Take shelter now!", flush=True)
+    Path(__file__).with_name(str(seconds)).touch()
+""")
+            exe.chmod(0o755)
+            cmd = [BIN, "--simulate", "--timings", "--persistent", "--transcribe", exe,
+                   "--forward-transcripts", "--early-transcript", "--transcript-mode", "concise"]
+            with subprocess.Popen(cmd, stdin=-1, stdout=-1, stderr=-1) as p:
+                try:
+                    p.stdin.write(pcm("TOR") + bytes(2 * RATE * 2))
+                    for seconds in [6, 8, 10]:
+                        p.stdin.write(bytes(2 * RATE * 2))
+                        p.stdin.flush()
+                        for _ in range(200):
+                            if Path(tmp, str(seconds)).exists():
+                                break
+                            time.sleep(.01)
+                        else:
+                            self.fail(f"missing {seconds}s pass")
+                        time.sleep(.03)
+                    out, err = p.communicate(bytes(2 * RATE * 3), timeout=5)
+                finally:
+                    if p.poll() is None:
+                        p.kill()
+            self.assertEqual(p.returncode, 0, err)
+            self.assertNotIn(b"40 mph", out)
+            self.assertEqual(out.count(b"Winds near 60 mph."), 1)
+            self.assertIn(b"TOR [provisional] Winds near 60 mph.", out)
+            self.assertIn(b"TOR 1/1 [unverified excerpt] Take shelter now!", out)
+            self.assertEqual(err.count(b"mesh_port=ALERT_APP"), 1)
+            self.assertEqual(err.count(b"mesh_port=TEXT_MESSAGE_APP"), 2)

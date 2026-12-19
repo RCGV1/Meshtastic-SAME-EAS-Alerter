@@ -15,7 +15,9 @@ pub struct Alert {
     pub key: String,
     pub expires: Option<DateTime<Utc>>,
     pub rank: u8,
-    pub transcript: bool,
+    pub code: String,
+    pub provisional: bool,
+    pub transcript: Option<std::sync::Arc<[String]>>,
     pub queued: std::time::Instant,
     pub title: String,
     pub body: String,
@@ -34,14 +36,14 @@ impl Alert {
         }
     }
 
-    pub fn set_transcript(&mut self, text: &str) {
+    pub fn set_transcript(&mut self, parts: Vec<String>) {
         self.phone_until = None;
-        self.transcript = true;
+        self.body = parts.join("\n");
+        self.transcript = Some(parts.into());
         self.rank = 0;
         for (_, end) in &mut self.destinations {
             *end = None;
         }
-        self.body = format!("{} [unverified transcript] {text}", self.title);
     }
 }
 
@@ -240,7 +242,9 @@ impl Locations {
             key,
             expires,
             rank,
-            transcript: false,
+            provisional: false,
+            transcript: None,
+            code: hdr.event_str().to_owned(),
             title,
             body,
         })
@@ -354,7 +358,9 @@ mod port_tests {
             key: String::new(),
             expires: None,
             rank: 3,
-            transcript: false,
+            provisional: false,
+            transcript: None,
+            code: "TOR".into(),
             queued: std::time::Instant::now(),
             title: "test".into(),
             body: "test".into(),
@@ -366,7 +372,7 @@ mod port_tests {
             a.port(0, now() + chrono::Duration::minutes(30)),
             PortNum::TextMessageApp
         );
-        a.set_transcript("Tornado warning");
+        a.set_transcript(vec!["Tornado warning".into()]);
         assert_eq!(a.port(0, now()), PortNum::TextMessageApp);
     }
 }

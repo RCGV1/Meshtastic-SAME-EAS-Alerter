@@ -15,7 +15,18 @@ use std::{
 // The single speech worker can skip speculative work under load.
 static DRAFT_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 use std::sync::atomic::Ordering;
+// One state per accepted broadcast. Only the speech thread accesses previous.
+// The receiver never waits for recognition, even on simultaneous inputs.
+#[derive(Default)]
+struct Early {
+    previous: std::sync::Mutex<Option<String>>,
+    sent: std::sync::OnceLock<String>,
+    finished: std::sync::atomic::AtomicBool,
+}
+type Progress = std::sync::Arc<Early>;
+
 pub struct Clip {
+    progress: Option<Progress>,
     _work: crate::reload::Work,
     alert: Option<Alert>,
     samples: Vec<u8>,
@@ -149,14 +160,54 @@ pub fn transcribe(
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
             Err(_) => break,
         };
+        let probe = clip.progress.as_ref().filter(|_| clip.preview);
+        if probe.is_some_and(|state| state.finished.load(Ordering::Acquire) || worker.is_none()) {
+            continue;
+        }
         let start = std::time::Instant::now();
         crate::dashboard::speech("Decoding");
-        let result = if args.persistent {
+        let result = if probe.is_some() {
+            // Speculative work is never retried. The final can restart the worker.
+            worker.as_mut().unwrap().recognize(&clip.samples)
+        } else if args.persistent {
             persistent(&config, &mut worker, &clip.samples)
         } else {
             recognize(args, &clip.samples)
         };
         crate::dashboard::speech(if result.is_ok() { "Ready" } else { "Failed" });
+        if let Some(state) = probe {
+            let mut a = clip.alert.unwrap();
+            let prefix = format!("{} [provisional] ", a.code);
+            let mut previous = state.previous.lock().unwrap();
+            let line = match result {
+                Ok(text) => text,
+                Err(e) => {
+                    eprintln!("Skipping early decode: {e:#}");
+                    worker = None;
+                    *previous = None;
+                    continue;
+                }
+            };
+            let candidate =
+                crate::transcript::candidate(&line, args.packet_bytes as usize - prefix.len());
+            if let Some(sentence) = candidate
+                && previous
+                    .as_ref()
+                    .is_some_and(|prev| prev.eq_ignore_ascii_case(sentence))
+                && !state.finished.load(Ordering::Acquire)
+                && args.forward_transcripts
+                && args.early_transcript
+            {
+                a.set_transcript(vec![format!("{prefix}{sentence}")]);
+                a.provisional = true;
+                a.queued = std::time::Instant::now();
+                if tx.try_send(a).is_ok() {
+                    let _ = state.sent.set(sentence.to_owned());
+                }
+            }
+            *previous = candidate.map(str::to_owned);
+            continue;
+        }
         if args.timings && routine {
             eprintln!(
                 "routine={} samples={} latency_ms={:.1}",
@@ -208,14 +259,33 @@ pub fn transcribe(
             || serde_json::json!({"text":text,"key":clip.alert.as_ref().map(|a|&a.key)}),
         );
         if let Some(mut a) = clip.alert {
-            a.set_transcript(&text);
             if args.forward_transcripts {
+                let parts = if args.transcript_mode == crate::transcript::Mode::Concise
+                    && let Some(early) = clip.progress.as_ref().and_then(|s| s.sent.get())
+                {
+                    crate::transcript::remaining(&a.code, &text, args.packet_bytes.into(), early)
+                } else {
+                    crate::transcript::packets(
+                        &a.code,
+                        &text,
+                        args.transcript_mode,
+                        args.packet_bytes.into(),
+                    )
+                };
+                if parts.is_empty() {
+                    eprintln!(
+                        "No complete excerpt fits the transcript policy, keeping speech local"
+                    );
+                    continue;
+                }
+                a.set_transcript(parts);
                 a.queued = std::time::Instant::now();
                 tx.send(a)?;
             } else {
-                println!("{}", a.body);
+                let local = format!("{} [unverified transcript] {text}", a.title);
+                println!("{local}");
                 if args.speak {
-                    speak(&a.body);
+                    speak(&local);
                 }
             }
         } else {
@@ -276,6 +346,9 @@ pub fn listen(
     let mut detected = false;
     let mut active = false;
     let mut onset = None;
+    let mut progress: Option<Progress> = None;
+    let mut probe_seconds = 6;
+    let mut preview_done = false;
     let mut accepted = None;
     let mut samples = Vec::new();
     let mut elapsed = 0usize;
@@ -290,12 +363,16 @@ pub fn listen(
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(0);
     let mut dropped = false;
-    let mut submit = |alert: Option<Alert>, samples: &mut Vec<u8>| {
+    let mut submit = |alert: Option<Alert>, samples: &mut Vec<u8>, progress: Option<Progress>| {
+        if let Some(state) = &progress {
+            state.finished.store(true, Ordering::Release);
+        }
         if !samples.is_empty()
             && jobs
                 .try_send(Clip {
                     _work: crate::reload::Work::new(),
                     alert,
+                    progress,
                     preview: false,
                     samples: std::mem::take(samples),
                 })
@@ -342,7 +419,11 @@ pub fn listen(
             crate::dashboard::audio(data);
         }
         health.observe(data);
+        // Pipe reads may end anywhere. Use the decoder's sample clock for both
+        // ends of each speech clip, independently of the size of this read.
+        let mut speech_start = 0;
         if !args.coast_guard {
+            let first = rx.input_sample_counter();
             let pcm = data
                 .as_chunks::<2>()
                 .0
@@ -381,25 +462,31 @@ pub fn listen(
                 let Some(message) = event.into_message_ok() else {
                     continue;
                 };
+                let boundary = ((sample.saturating_sub(first) as usize) * 2).min(data.len());
                 match message {
                     Message::StartOfMessage(h) => {
                         on_air = true;
                         health.headers += 1;
-                        if active && accepted.is_some() {
-                            submit(accepted.take(), &mut samples);
+                        if active && accepted.is_some() && args.transcribe.is_some() {
+                            samples.extend_from_slice(&data[speech_start..boundary]);
+                            submit(accepted.take(), &mut samples, progress.take());
                         }
                         samples.clear();
                         detected = true;
                         active = true;
+                        speech_start = boundary;
                         started = sample;
                         elapsed = 0;
                         accepted = locations.route(args, &h);
                         if let Some(a) = accepted.as_mut() {
                             a.input = slot.map(|s| s.index);
                         }
-                        onset = args
-                            .preview_seconds
-                            .map(|_| crate::preview::Onset::default());
+                        progress =
+                            (args.early_transcript && accepted.is_some()).then(Progress::default);
+                        probe_seconds = 6;
+                        preview_done = args.preview_seconds.is_none();
+                        onset = (!preview_done || progress.is_some())
+                            .then(crate::preview::Onset::default);
                         if let Some(rec) = &mut recorder {
                             rec.finish();
                             if args.record_dir.is_some() && accepted.is_some() {
@@ -441,8 +528,12 @@ pub fn listen(
                         if active && let Some(rec) = &mut recorder {
                             rec.end();
                         }
-                        if accepted.is_some() {
-                            submit(accepted.take(), &mut samples)
+                        // Always release the alert's reload ticket, even with speech off.
+                        if let Some(alert) = accepted.take()
+                            && args.transcribe.is_some()
+                        {
+                            samples.extend_from_slice(&data[speech_start..boundary]);
+                            submit(Some(alert), &mut samples, progress.take())
                         }
                         active = false;
                         samples.clear();
@@ -454,12 +545,34 @@ pub fn listen(
         if let Some(rec) = &mut recorder {
             rec.push(data);
         }
-        elapsed += data.len();
         if active {
+            let speech = &data[speech_start..];
+            elapsed += speech.len();
             if args.transcribe.is_some() && accepted.is_some() {
-                samples.extend(data);
-                if let (Some(gate), Some(seconds)) = (&mut onset, args.preview_seconds)
-                    && let Some(offset) = gate.update(&samples, args.rate as usize)
+                samples.extend_from_slice(speech);
+                let offset = onset
+                    .as_mut()
+                    .and_then(|gate| gate.update(&samples, args.rate as usize));
+                if let (Some(offset), Some(state)) = (offset, &progress)
+                    && probe_seconds <= 30
+                    && state.sent.get().is_none()
+                    && let Some(window) =
+                        samples.get(offset..offset + probe_seconds * args.rate as usize * 2)
+                {
+                    probe_seconds += 2;
+                    // Only this listener holds a reference when no probe is in flight.
+                    if Progress::strong_count(state) == 1 {
+                        let _ = jobs.try_send(Clip {
+                            _work: crate::reload::Work::new(),
+                            alert: accepted.clone(),
+                            progress: Some(state.clone()),
+                            samples: window.to_vec(),
+                            preview: true,
+                        });
+                    }
+                }
+                if !preview_done
+                    && let (Some(offset), Some(seconds)) = (offset, args.preview_seconds)
                     && let Some(window) =
                         samples.get(offset..offset + seconds as usize * args.rate as usize * 2)
                 {
@@ -473,6 +586,7 @@ pub fn listen(
                         .try_send(Clip {
                             _work: crate::reload::Work::new(),
                             alert: accepted.clone(),
+                            progress: None,
                             samples: window.to_vec(),
                             preview: true,
                         })
@@ -480,7 +594,7 @@ pub fn listen(
                     {
                         eprintln!("Speech queue busy, skipped preview");
                     }
-                    onset = None;
+                    preview_done = true;
                 }
                 if let Some(window) = args.live_seconds
                     && elapsed < voice_limit
@@ -488,7 +602,7 @@ pub fn listen(
                 {
                     let split = pause(&samples, args.rate as usize);
                     let tail = samples.split_off(split);
-                    submit(accepted.clone(), &mut samples);
+                    submit(accepted.clone(), &mut samples, None);
                     samples = tail;
                 }
             }
@@ -504,7 +618,7 @@ pub fn listen(
                     );
                 }
                 if accepted.is_some() {
-                    submit(accepted.take(), &mut samples)
+                    submit(accepted.take(), &mut samples, progress.take())
                 }
                 active = false;
                 elapsed = 0;
@@ -523,7 +637,7 @@ pub fn listen(
                 } else {
                     Vec::new()
                 };
-                submit(None, &mut samples);
+                submit(None, &mut samples, None);
                 samples = tail;
             } else if draft_step > 0
                 && before / draft_step != samples.len() / draft_step
@@ -540,6 +654,7 @@ pub fn listen(
                     .try_send(Clip {
                         _work: crate::reload::Work::new(),
                         alert: None,
+                        progress: None,
                         preview: true,
                         samples: samples[offset..frame].to_vec(),
                     })
@@ -612,7 +727,7 @@ pub fn listen(
     }
     ensure!(carry == 0, "truncated PCM sample");
     if active || samples.len() >= args.rate as usize * 2 {
-        submit(accepted, &mut samples)
+        submit(accepted, &mut samples, progress.take())
     }
     if args.simulate && !args.coast_guard && !detected {
         eprintln!("No SAME header detected");

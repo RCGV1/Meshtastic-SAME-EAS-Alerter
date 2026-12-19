@@ -76,7 +76,10 @@ case ${SAME_MODEL:-off} in
         export SAME_PRECISION=${SAME_PRECISION:-q8}
         args+=(--persistent --transcribe wxwhisper)
         if [[ ${FORECAST_SECONDS:-0} != 0 ]]; then args+=(--forecast-seconds "$FORECAST_SECONDS"); fi
-        if [[ ${FORWARD_TRANSCRIPTS:-0} == 1 ]]; then args+=(--forward-transcripts); fi
+        if [[ ${FORWARD_TRANSCRIPTS:-0} == 1 ]]; then
+            args+=(--forward-transcripts --transcript-mode "${TRANSCRIPT_MODE:-full}")
+            if [[ ${EARLY_TRANSCRIPT:-0} == 1 ]]; then args+=(--early-transcript); fi
+        fi
         preview=${PREVIEW_SECONDS:-0}
         if [[ $preview == auto ]]; then
             if [[ $SAME_MODEL == small ]]; then preview=5; else preview=8; fi

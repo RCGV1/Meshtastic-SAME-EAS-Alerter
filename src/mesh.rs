@@ -330,7 +330,7 @@ impl Radio {
             result?;
             self.feedback.sent(
                 id,
-                (index == 0 && !alert.transcript).then(|| alert.identity()),
+                (index == 0 && alert.transcript.is_none()).then(|| alert.identity()),
             );
             return Ok(());
         }

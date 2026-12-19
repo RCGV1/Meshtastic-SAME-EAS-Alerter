@@ -9,7 +9,7 @@ use std::{
 
 struct Pending {
     alert: Alert,
-    parts: Vec<String>,
+    parts: std::sync::Arc<[String]>,
     index: usize,
     deferred: bool,
 }
@@ -37,7 +37,8 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
         let mut radio = mesh::Radio::new(args);
         let mut history = crate::history::History::load(args);
         let mut queue = Vec::<Pending>::new();
-        let mut written = std::collections::HashMap::<String, chrono::DateTime<chrono::Utc>>::new();
+        let mut written =
+            std::collections::HashMap::<String, (chrono::DateTime<chrono::Utc>, bool)>::new();
         // Suppress a second receiver's copy, even for tests or archived headers
         // with no current expiry. Remember only successful writes, per channel.
         let mut heard = std::collections::HashMap::<(String, bool), (usize, Instant)>::new();
@@ -73,7 +74,7 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                 radio.maintain();
                 history.prune();
                 heard.retain(|_, (_, at)| at.elapsed() < Duration::from_secs(300));
-                written.retain(|_, end| *end > chrono::Utc::now());
+                written.retain(|_, (end, _)| *end > chrono::Utc::now());
                 tick = Instant::now() + Duration::from_secs(1);
             }
             for key in radio.rejected() {
@@ -92,13 +93,13 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                     a.phone_until = until;
                     if let Some(input) = a.input
                         && (heard
-                            .get(&(a.identity(), a.transcript))
+                            .get(&(a.identity(), a.transcript.is_some()))
                             .is_some_and(|(source, _)| *source != input)
                             || queue.iter().any(|p| {
                                 p.alert.input != a.input
                                     && p.alert.key == a.key
                                     && p.alert.channel == a.channel
-                                    && p.alert.transcript == a.transcript
+                                    && p.alert.transcript.is_some() == a.transcript.is_some()
                             }))
                     {
                         crate::dashboard::event(
@@ -108,10 +109,10 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                         continue;
                     }
                     if a.expires.is_some() {
-                        if a.transcript {
+                        if a.transcript.is_some() {
                             if !written.contains_key(&a.identity())
                                 && !queue.iter().any(|p| {
-                                    !p.alert.transcript
+                                    p.alert.transcript.is_none()
                                         && p.alert.channel == channel
                                         && p.alert.key == a.key
                                 })
@@ -120,7 +121,7 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                             }
                         } else if history.contains(&a)
                             || queue.iter().any(|p| {
-                                !p.alert.transcript
+                                p.alert.transcript.is_none()
                                     && p.alert.channel == channel
                                     && p.alert.key == a.key
                             })
@@ -150,10 +151,12 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                         }
                         notify_once = false;
                     }
-                    let parts = mesh::chunks(&a.body, args.packet_bytes.into())
-                        .into_iter()
-                        .map(str::to_owned)
-                        .collect();
+                    let parts = a.transcript.clone().unwrap_or_else(|| {
+                        mesh::chunks(&a.body, args.packet_bytes.into())
+                            .into_iter()
+                            .map(str::to_owned)
+                            .collect()
+                    });
                     crate::dashboard::event(
                         "queue",
                         || serde_json::json!({"channel":channel,"bytes":a.body.len(),"text":a.body}),
@@ -189,9 +192,16 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                     radio.maintain();
                 } else {
                     if p.index == 0
-                        && p.alert.transcript
+                        && p.alert.transcript.is_some()
                         && p.alert.expires.is_some()
-                        && written.remove(&p.alert.identity()).is_none()
+                        && !(if p.alert.provisional {
+                            // Reserve the final follow-up for this channel even after an early text.
+                            written
+                                .get_mut(&p.alert.identity())
+                                .is_some_and(|(_, sent)| !std::mem::replace(sent, true))
+                        } else {
+                            written.remove(&p.alert.identity()).is_some()
+                        })
                     {
                         queue.remove(i);
                         continue;
@@ -219,16 +229,16 @@ pub fn deliver(args: &Args, rx: Receiver<Alert>) -> Result<()> {
                         && let Some(input) = p.alert.input
                     {
                         heard.insert(
-                            (p.alert.identity(), p.alert.transcript),
+                            (p.alert.identity(), p.alert.transcript.is_some()),
                             (input, Instant::now()),
                         );
                     }
-                    if p.index == 0 && !p.alert.transcript {
+                    if p.index == 0 && p.alert.transcript.is_none() {
                         history.remember(&p.alert);
                         if args.forward_transcripts
                             && let Some(end) = p.alert.expires
                         {
-                            written.insert(p.alert.identity(), end);
+                            written.insert(p.alert.identity(), (end, false));
                         }
                     }
                     p.index += 1;
@@ -312,7 +322,7 @@ mod tests {
             let alert = db.route(&args, &hdr).unwrap();
             Pending {
                 alert,
-                parts: vec![],
+                parts: vec![].into(),
                 index,
                 deferred: false,
             }

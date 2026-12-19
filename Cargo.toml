@@ -1,6 +1,6 @@
 [package]
 name = "Meshtastic-SAME-EAS-Alerter"
-version = "0.9.0-beta.1"
+version = "0.9.0-beta.2"
 edition = "2024"
 default-run = "Meshtastic-SAME-EAS-Alerter"
 

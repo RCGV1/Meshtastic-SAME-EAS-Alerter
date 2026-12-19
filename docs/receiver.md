@@ -130,6 +130,27 @@ On the receiver, `--transcribe speech/transcribe` captures accepted alert audio 
 
 Use `--forecast-seconds 30` with transcription for local monitoring of audio between alerts. These timed windows can include station IDs, noise or parts of announcements. They never trigger mesh alerts. Choose windows longer than inference time. Three clips can wait in memory before new clips are dropped with a warning.
 
+### Transcript forwarding
+
+Use `--forward-transcripts --transcript-mode full` or `--forward-transcripts --transcript-mode concise` with a transcriber. Try an archived raw 48 kHz mono signed 16-bit little-endian recording locally first.
+
+```sh
+target/release/Meshtastic-SAME-EAS-Alerter --simulate --persistent \
+  --transcribe speech/transcribe --forward-transcripts \
+  --transcript-mode concise --timings < bulletin.raw
+```
+
+The header goes first. By default, follow-ups wait for the final decode. All speech uses ordinary text on the same destinations. Each final part carries the event code, its position and total, and an unverified label. These count toward the configured 40–200 byte budget. Packet spacing defaults to two seconds. Partial previews and routine forecasts stay local.
+
+- **Full** preserves the words, normalizes whitespace and favors sentence breaks. Long sentences split at clauses or words. Very long words may split at a UTF-8 character boundary. Numbering and sentence breaks can increase packet count.
+- **Concise** selects up to two complete sentences that fit individually, in their original order. It favors protective instructions, timing, then hazards or locations. A recognized cancellation or expiration takes precedence and is sent alone. If it cannot fit, or no eligible sentence fits, only the header is sent. Smaller byte budgets reduce coverage.
+
+**Send first stable sentence early** is off by default. Add `--persistent --early-transcript` to the forwarding command or use `EARLY_TRANSCRIPT=1` in the service. After detecting voice onset, the receiver checks growing windows from 6 to 30 seconds at two-second intervals. It skips checks under load. Two successive decodes must agree on a relevant sentence with speech after it. The receiver may omit the introductory NWS office phrase to fit the packet. Recognized cancellation language suppresses early forwarding. If no eligible sentence fits, normal final processing continues.
+
+The early packet is labeled `[provisional]`. Two matching passes can still share the same error. Full mode always sends the entire numbered final transcript, so wording may repeat or change. In Concise mode the early packet uses one of the two slots. The remaining slot favors a recognized cancellation or protective action and skips the same excerpt. This is a limit on queued messages, not a delivery guarantee. Later speech may contradict an early message. The receiver cannot retract it.
+
+Selection uses text patterns. Excerpts may miss context or misheard corrections. The local dashboard retains the full final transcript. Forwarded text also goes to a configured ntfy topic.
+
 ### Canadian Coast Guard
 
 Canadian support is limited to listening to [Coast Guard continuous marine broadcasts](https://www.canada.ca/en/canadian-coast-guard/corporate/publications/radio-aids-marine-navigation/environment-climate-change-marine-ice-warning-forecast-programs.html). Feed demodulated audio for your local station. This mode bypasses SAME decoding and disables mesh and ntfy output. The experimental model targets English speech.
