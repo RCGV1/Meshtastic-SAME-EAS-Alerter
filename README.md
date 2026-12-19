@@ -10,11 +10,28 @@
 
 Listen to NOAA Weather Radio, decode **Specific Area Message Encoding (SAME)** headers, and forward alerts for your area over Meshtastic. The Rust receiver can run offline. It can send the first packet as soon as it confirms the header, while the spoken bulletin is still playing.
 
-![Coastal Flood Warning received over Meshtastic](images/Flood.jpg)
-
 **[v0.9.0-beta.1 · Hardware beta](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/tag/v0.9.0-beta.1)** · [Pi setup](etc/pi/README.md) · [Receiver reference](docs/receiver.md) · [Speech](speech/README.md) · [Changelog](CHANGELOG.md)
 
 **Getting started** · Leave the dashboard on **Receive only** while you set up. Use `--simulate` for recordings. Keep your usual official alerts enabled alongside this beta.
+
+## On the receiving phone
+
+<p>
+  <img src="images/ios-alerts.png" width="42%" alt="Meshtastic on iOS in dark mode showing a tornado watch, a severe thunderstorm warning, a flash flood warning and a flood warning">
+  &nbsp;
+  <img src="images/ios-tests.png" width="42%" alt="Meshtastic on iOS in light mode showing two weekly tests, including a bulletin split across two messages">
+</p>
+
+**Left** · Four warnings and watches from archived broadcasts. **Right** · Two weekly tests, including a long bulletin that continues in a second packet.
+
+Captured in the iPhone Simulator using a debug build of the [Meshtastic Apple client](https://github.com/meshtastic/Meshtastic-Apple). The alerter decoded the recordings and generated the protobuf packets. A simulated radio supplied the sender and reception metadata to the app’s normal receive handler. These examples show channel messages. No over-the-air transmission or phone notification was tested.
+
+<details>
+<summary>Original coastal flood warning example</summary>
+
+![Coastal Flood Warning received over Meshtastic](images/Flood.jpg)
+
+</details>
 
 ## Start on a Raspberry Pi
 
