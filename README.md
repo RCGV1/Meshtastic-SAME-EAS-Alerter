@@ -1,11 +1,20 @@
 # Meshtastic SAME EAS Alerter
 
+<p>
+  <a href="https://www.weather.gov/"><img src="https://upload.wikimedia.org/wikipedia/commons/f/ff/US-NationalWeatherService-Logo.svg" width="100" alt="National Weather Service"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.fema.gov/emergency-managers/practitioners/integrated-public-alert-warning-system/public/emergency-alert-system"><img src="https://upload.wikimedia.org/wikipedia/commons/1/15/EAS_new.svg" width="120" alt="Emergency Alert System"></a>
+  &nbsp;&nbsp;
+  <a href="https://meshtastic.org/"><img src="https://github.com/meshtastic/design/blob/master/Meshtastic%20Powered%20Logo/M-POWERED.png?raw=true" width="100" alt="Meshtastic Powered"></a>
+</p>
+
 Listen to NOAA Weather Radio, decode **Specific Area Message Encoding (SAME)** headers, and forward alerts for your area over Meshtastic. The Rust receiver can run offline. It can send the first packet as soon as it confirms the header, while the spoken bulletin is still playing.
+
+![Coastal Flood Warning received over Meshtastic](images/Flood.jpg)
 
 **[v0.9.0-beta.1 · Hardware beta](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/tag/v0.9.0-beta.1)** · [Pi setup](etc/pi/README.md) · [Receiver reference](docs/receiver.md) · [Speech](speech/README.md) · [Changelog](CHANGELOG.md)
 
-> [!WARNING]
-> Keep an independent official warning source. This experimental receiver can miss a broadcast, and a successful radio write cannot confirm delivery to every node. Meshtastic `ALERT_APP` packets can trigger urgent phone notifications. Use receive-only mode for setup and `--simulate` for recorded audio.
+**Getting started** · Leave the dashboard on **Receive only** while you set up. Use `--simulate` for recordings. Keep your usual official alerts enabled alongside this beta.
 
 ## Start on a Raspberry Pi
 
@@ -42,6 +51,8 @@ Under **Settings → Receiver**, add a second physical receiver to listen on two
 A stalled input can reopen independently. Dashboard edits wait for active alert work to finish. Retuning affects only the changed input. After setup, the receiver uses the saved profile even if the web process fails.
 
 ## What reaches a phone?
+
+Meshtastic `ALERT_APP` packets can trigger urgent phone notifications. A successful local write does not confirm delivery to each node.
 
 | Policy | First packet of a supported, active alert |
 | --- | --- |
