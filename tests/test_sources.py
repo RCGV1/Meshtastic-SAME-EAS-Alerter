@@ -61,6 +61,10 @@ class Sources(unittest.TestCase):
         line=self.proc.stderr.readline()
         self.assertTrue(line.startswith(b"Dashboard http"),line)
         self.url=line.decode().split()[-1]+"api"
+        # The dashboard binds before the capture supervisor registers its
+        # slots. Wait for registration, even when both devices are offline.
+        expected = 1 if self.profile["BACKUP_BACKEND"] == "off" else 2
+        self.until(lambda state: len(state.get("inputs", [])) == expected)
 
     def close(self):
         try:
