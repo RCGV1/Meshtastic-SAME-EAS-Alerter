@@ -1,5 +1,23 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export SAME_MODELS=${SAME_MODELS:-"$here/models"}
-exec "${SAME_PYTHON:-$here/.venv/bin/python}" -B "$here/radio.py"
+export HF_HUB_OFFLINE=1
+upstream="$here/../target/WXWhisper"
+case "${SAME_ENGINE:-rust}" in
+  rust|wxwhisper|python)
+    if [ ! -x "$upstream/transcribe" ]; then
+      echo "Run speech/setup first" >&2
+      exit 1
+    fi
+    export SAME_ENGINE=${SAME_ENGINE:-rust} SAME_MODEL=${SAME_MODEL:-small}
+    export WXWHISPER_BIN=${WXWHISPER_BIN:-"$here/../target/release/wxwhisper"}
+    export SAME_PYTHON=${SAME_PYTHON:-"$here/.venv/bin/python"}
+    exec "$upstream/transcribe" "$@" ;;
+  weather)
+    export PYTHONPATH="$upstream${PYTHONPATH:+:$PYTHONPATH}"
+    program=weather.py; default_models="$here/models" ;;
+  legacy) program=radio.py; default_models="$here/models" ;;
+  *) echo "Expected SAME_ENGINE rust, wxwhisper, python, weather or legacy" >&2; exit 2 ;;
+esac
+export SAME_MODELS=${SAME_MODELS:-"$default_models"}
+exec "${SAME_PYTHON:-$here/.venv/bin/python}" -B "$here/$program"

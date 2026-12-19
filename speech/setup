@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+size=${1:-small}
+device=${2:-cpu}
+case "$size" in small|medium|both|--check) ;; *) echo 'Expected small, medium or both' >&2; exit 2;; esac
+features=()
+case "$device" in cpu) ;; metal|accelerate) features=(--features "$device");; *) echo 'Expected cpu, metal or accelerate' >&2; exit 2;; esac
+rev=$(cat speech/WXWHISPER_REV)
+src="$PWD/target/WXWhisper"
+if [[ ! -d $src/.git ]]; then git init -q "$src"; fi
+if [[ $(git -C "$src" rev-parse --verify HEAD 2>/dev/null || true) != "$rev" ]]; then
+    git -C "$src" fetch --depth 1 https://github.com/RCGV1/WXWhisper.git "$rev"
+    git -C "$src" checkout --detach "$rev"
+fi
+git -C "$src" diff --quiet HEAD -- || { echo "Modified WXWhisper checkout in $src" >&2; exit 1; }
+if [[ $size == --check ]]; then
+    exec cargo test --locked --manifest-path "$src/rust/Cargo.toml" --target-dir "$PWD/target" -- --include-ignored
+fi
+python=python3
+if [[ -x speech/.venv/bin/python ]]; then python=speech/.venv/bin/python; fi
+python=${SAME_PYTHON:-$python}
+"$python" -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else "Set SAME_PYTHON to Python 3.11+ for weight verification")'
+"$python" "$src/fetch_weights.py" "$size"
+cargo build --release --locked --target-dir "$PWD/target" "${@:3}"
+cargo build --release --locked --manifest-path "$src/rust/Cargo.toml" --target-dir "$PWD/target" ${features[@]+"${features[@]}"} "${@:3}"

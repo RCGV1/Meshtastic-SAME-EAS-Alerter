@@ -18,4 +18,6 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
+      - run: speech/setup --check
       - run: cargo audit
+      - run: cargo audit --file target/WXWhisper/rust/Cargo.lock

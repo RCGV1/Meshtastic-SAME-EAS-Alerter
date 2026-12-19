@@ -102,3 +102,110 @@ fn radio_handshake_and_broadcast() {
     assert!(app.wait().unwrap().success());
     notification.join().unwrap();
 }
+
+fn feedback(stream: &mut TcpStream, variant: from_radio::PayloadVariant) {
+    let payload = FromRadio {
+        payload_variant: Some(variant),
+        ..Default::default()
+    }
+    .encode_to_vec();
+    stream.write_all(&[0x94, 0xc3]).unwrap();
+    stream
+        .write_all(&(payload.len() as u16).to_be_bytes())
+        .unwrap();
+    stream.write_all(&payload).unwrap();
+}
+#[test]
+fn tracks_queue_and_routing_ack() {
+    use meshtastic::protobufs::{
+        Data, MeshPacket, MyNodeInfo, QueueStatus, Routing, from_radio::PayloadVariant as In,
+        routing,
+    };
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let pcm = Command::new("python3")
+        .args([
+            "-B",
+            "-c",
+            "from sim.player import fixture;import sys;sys.stdout.buffer.write(fixture())",
+        ])
+        .output()
+        .unwrap();
+    let mut app = Command::new(env!("CARGO_BIN_EXE_Meshtastic-SAME-EAS-Alerter"))
+        .args([
+            "--meshtasticd",
+            &server.local_addr().unwrap().to_string(),
+            "--track-delivery",
+            "-t",
+            "2",
+            "--defer-seconds",
+            "1",
+        ])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let (mut s, _) = server.accept().unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(6))).unwrap();
+    let to_radio::PayloadVariant::WantConfigId(id) = read_frame(&mut s) else {
+        panic!()
+    };
+    feedback(
+        &mut s,
+        In::MyInfo(MyNodeInfo {
+            my_node_num: 42,
+            ..Default::default()
+        }),
+    );
+    feedback(
+        &mut s,
+        In::QueueStatus(QueueStatus {
+            maxlen: 8,
+            ..Default::default()
+        }),
+    );
+    feedback(&mut s, In::ConfigCompleteId(id));
+    app.stdin.as_mut().unwrap().write_all(&pcm.stdout).unwrap();
+    let to_radio::PayloadVariant::Packet(p) = read_frame(&mut s) else {
+        panic!()
+    };
+    assert_ne!(p.id, 0);
+    assert!(p.want_ack);
+    feedback(
+        &mut s,
+        In::QueueStatus(QueueStatus {
+            maxlen: 8,
+            free: 4,
+            mesh_packet_id: p.id,
+            res: 0,
+        }),
+    );
+    feedback(
+        &mut s,
+        In::Packet(MeshPacket {
+            to: 42,
+            from: 42,
+            payload_variant: Some(mesh_packet::PayloadVariant::Decoded(Data {
+                portnum: PortNum::RoutingApp as i32,
+                request_id: p.id,
+                payload: Routing {
+                    variant: Some(routing::Variant::ErrorReason(0)),
+                }
+                .encode_to_vec(),
+                ..Default::default()
+            })),
+            ..Default::default()
+        }),
+    );
+    let result = app.wait_with_output().unwrap();
+    let log = String::from_utf8(result.stderr).unwrap();
+    for entry in [
+        "mesh_busy deferred",
+        "status=written",
+        "status=radio_queued",
+        "status=acknowledged",
+    ] {
+        assert!(log.contains(entry), "{log}");
+    }
+    assert!(!log.contains("status=unconfirmed"));
+    assert!(result.status.success());
+}

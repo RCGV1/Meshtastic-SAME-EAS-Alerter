@@ -1,0 +1,3 @@
+-r ../target/WXWhisper/requirements.txt
+soundfile==0.14.0
+whisper-normalizer==1.0.1

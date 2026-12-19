@@ -1,0 +1,54 @@
+[
+["Receiver",[
+["SDR_BACKEND","Primary input","rtl",["rtl","soapy","alsa"]],
+["SDR_DEVICE","Primary device","0","0"],
+["FREQUENCY_HZ","Station · MHz","auto",["auto","162400000","162425000","162450000","162475000","162500000","162525000","162550000"]],
+["BACKUP_BACKEND","Second input","off",["off","rtl","soapy","alsa"]],
+["BACKUP_DEVICE","Second device","1","1"],
+["BACKUP_HZ","Second station · MHz","162400000",["162400000","162425000","162450000","162475000","162500000","162525000","162550000"]],
+["LOCATIONS","SAME areas","","006085,006087 · blank for all"],
+["PREFIX","Station label","","Optional"],
+["FAST","Early delivery on matching headers","0",["0","1"]],
+["WATCHDOG_SECONDS","Audio watchdog · seconds","30",[1,600]],
+["HEALTH_SECONDS","Health log interval · seconds","60",[1,3600]]
+]],
+["Meshtastic",[
+["DELIVERY","Mesh output","0",["0","1"]],
+["DAEMON_ADDRESS","meshtasticd address","127.0.0.1:4403","host:port"],
+["ALERT_CHANNEL","Alert channel","0",[0,7]],
+["TEST_CHANNEL","Test channel","","Blank to ignore tests"],
+["ALERT_APP","Phone alerts","critical",["critical","all","off"]],
+["ROUTES","Area routes","","006085=2,006087=3"],
+["CHANNEL_POLICY","Channel overrides","","2=critical,3=off"],
+["HOPS","Hop limit","3",[1,7]],
+["TRACK_DELIVERY","Routing feedback","0",["0","1"]],
+["TIMEOUT_MS","Connection timeout · ms","10000",[100,60000]],
+["ATTEMPTS","Connection attempts","3",[1,8]]
+]],
+["Packets",[
+["PACKET_GAP_MS","Packet spacing · ms","2000",[0,60000]],
+["PACKET_BYTES","Payload budget · bytes","200",[40,200]],
+["BUSY_PERCENT","Busy threshold · %","40",[1,100]],
+["DEFER_SECONDS","Maximum deferral · seconds","15",[0,120]],
+["COMPACT","Compact text","0",["0","1"]],
+["MESSAGE_TEMPLATE","Message template","","{event} {area} {until}"],
+["DEDUP","Remember alerts across restarts","1",["0","1"]]
+]],
+["Speech",[
+["SAME_MODEL","WXWhisper model","small",["small","medium","off"]],
+["SAME_PRECISION","Precision","q8",["q8","full"]],
+["SAME_STATUS","Extra status check","1",["0","1"]],
+["SAME_CORRECT","Place and time correction","1",["0","1"]],
+["RAYON_NUM_THREADS","CPU threads","4",[1,32]],
+["VOICE_SECONDS","Alert capture · seconds","180",[10,300]],
+["PREVIEW_SECONDS","First preview · seconds","auto","auto, 0 or 3–25"],
+["LIVE_SECONDS","Repeated alert chunks · seconds","0","0 or 5–29"],
+["DRAFT_SECONDS","Live drafts · seconds","2",["2","3","4","0"]],
+["FORECAST_SECONDS","Routine speech · seconds","6","0 or 5–180"],
+["FORWARD_TRANSCRIPTS","Forward alert transcripts as text","0",["0","1"]]
+]],
+["Recordings",[
+["RECORD_ALERTS","Save alert audio","0",["0","1"]],
+["KEEP_RECORDINGS","Recordings to retain","50",[1,10000]]
+]]
+]

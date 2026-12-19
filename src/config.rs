@@ -1,4 +1,11 @@
 use clap::Parser;
+#[derive(Clone, Copy, Debug, clap::ValueEnum, PartialEq, Eq)]
+pub enum AlertApp {
+    Critical,
+    All,
+    Off,
+}
+
 fn location(s: &str) -> Result<String, String> {
     if s.len() == 6 && s.bytes().all(|b| b.is_ascii_digit()) {
         Ok(s.into())
@@ -7,9 +14,45 @@ fn location(s: &str) -> Result<String, String> {
     }
 }
 
-#[derive(Parser, Debug)]
+#[derive(Parser, Debug, Clone)]
 #[command(version, about = "Decode signed little-endian mono PCM from stdin")]
 pub struct Args {
+    #[arg(skip)]
+    pub profile: std::collections::BTreeMap<String, String>,
+    /// Read-only web monitor on 127.0.0.1 (optional port, default 8787)
+    #[arg(long,num_args=0..=1,default_missing_value="8787",conflicts_with="active")]
+    pub dashboard: Option<u16>,
+    /// Route a SAME area to a channel, e.g. 006085=2 (repeatable)
+    #[arg(long, value_delimiter=',', value_parser=route, conflicts_with="coast_guard")]
+    pub route: Vec<(String, u32)>,
+    /// Override phone policy for a channel, e.g. 2=off (repeatable)
+    #[arg(long, value_delimiter=',', value_parser=policy)]
+    pub channel_policy: Vec<(u32, AlertApp)>,
+    /// Packet text using {event}, {code}, {area}, {issuer}, {station}, {until}
+    #[arg(long, value_parser=template, conflicts_with="compact")]
+    pub template: Option<String>,
+    /// Remember active SAME headers across restarts
+    #[arg(long, conflicts_with = "coast_guard")]
+    pub state_file: Option<std::path::PathBuf>,
+    /// Show unexpired header writes and exit without opening a radio
+    #[arg(long, requires = "state_file")]
+    pub active: bool,
+    /// Request broadcast routing feedback over TCP
+    #[arg(long, conflicts_with_all=["simulate","port","coast_guard"])]
+    pub track_delivery: bool,
+    /// Hold optional traffic above this local channel utilization percentage
+    #[arg(long,default_value_t=40,value_parser=clap::value_parser!(u8).range(1..=100))]
+    pub busy_percent: u8,
+    /// Maximum optional traffic deferral in seconds (0 disables it)
+    #[arg(long,default_value_t=15,value_parser=clap::value_parser!(u64).range(0..=120))]
+    pub defer_seconds: u64,
+    /// Exit for a supervisor restart if no audio arrives for this many seconds
+    #[arg(long,value_parser=clap::value_parser!(u64).range(1..=600))]
+    pub watchdog_seconds: Option<u64>,
+    /// Report PCM level, clipping and decoder counters periodically
+    #[arg(long,value_parser=clap::value_parser!(u64).range(1..=3600))]
+    pub health_seconds: Option<u64>,
+
     /// Decode outbound protobufs locally. Never open a radio or notify ntfy.
     #[arg(long, conflicts_with_all=["host","port","ntfy"])]
     pub simulate: bool,
@@ -48,6 +91,9 @@ pub struct Args {
     pub port: Option<String>,
     #[arg(long,short,default_value_t=0,value_parser=clap::value_parser!(u32).range(0..=7))]
     pub alert_channel: u32,
+    /// Use ALERT_APP for critical headers, all active alerts, or none
+    #[arg(long, value_enum, default_value = "critical")]
+    pub alert_app: AlertApp,
     /// Ignore tests unless set
     #[arg(long,short,value_parser=clap::value_parser!(u32).range(0..=7))]
     pub test_channel: Option<u32>,
@@ -60,6 +106,21 @@ pub struct Args {
     /// Offline executable reading PCM stdin, printing plain text
     #[arg(long)]
     pub transcribe: Option<String>,
+    /// Save accepted alert WAVs, including up to 12s before confirmation and 4s after EOM
+    #[arg(long, conflicts_with = "coast_guard")]
+    pub record_dir: Option<std::path::PathBuf>,
+    /// Keep only this many newest same-*.wav recordings (default unlimited)
+    #[arg(long,requires="record_dir",value_parser=clap::value_parser!(u32).range(1..))]
+    pub keep_recordings: Option<u32>,
+    /// Preload WXWhisper once and reuse it across clips (WX1 protocol)
+    #[arg(long, requires = "transcribe")]
+    pub persistent: bool,
+    /// Early local preview after the attention tone, followed by a complete final pass
+    #[arg(long,requires="transcribe",conflicts_with_all=["live_seconds","coast_guard"],value_parser=clap::value_parser!(u32).range(3..=25))]
+    pub preview_seconds: Option<u32>,
+    /// Print partial local transcripts near pauses during an alert
+    #[arg(long,requires="transcribe",conflicts_with_all=["forward_transcripts","coast_guard"],value_parser=clap::value_parser!(u32).range(5..=29))]
+    pub live_seconds: Option<u32>,
     /// Maximum alert audio capture in seconds (extend for long archived recordings)
     #[arg(long, default_value_t=120, value_parser=clap::value_parser!(u32).range(10..=300))]
     pub voice_seconds: u32,
@@ -84,6 +145,48 @@ impl Args {
     pub fn tcp(&self) -> Option<&str> {
         self.meshtasticd.as_deref().or(self.host.as_deref())
     }
+}
+
+fn channel(s: &str) -> Result<u32, String> {
+    s.parse::<u32>()
+        .ok()
+        .filter(|v| *v <= 7)
+        .ok_or_else(|| "expected channel 0–7".into())
+}
+fn route(s: &str) -> Result<(String, u32), String> {
+    let (code, ch) = s.split_once('=').ok_or("expected SAME_CODE=CHANNEL")?;
+    Ok((location(code)?, channel(ch)?))
+}
+fn policy(s: &str) -> Result<(u32, AlertApp), String> {
+    let (ch, mode) = s
+        .split_once('=')
+        .ok_or("expected CHANNEL=critical|all|off")?;
+    Ok((
+        channel(ch)?,
+        <AlertApp as clap::ValueEnum>::from_str(mode, false)?,
+    ))
+}
+fn template(s: &str) -> Result<String, String> {
+    let valid = s.split_inclusive('}').all(|part| {
+        if let Some((literal, token)) = part.split_once('{') {
+            !literal.contains('}')
+                && matches!(
+                    token,
+                    "event}" | "code}" | "area}" | "issuer}" | "station}" | "until}"
+                )
+        } else {
+            !part.contains('}')
+        }
+    });
+    if !valid
+        || s.chars().any(char::is_control)
+        || s.len() > 256
+        || !s.contains("{area}")
+        || !(s.contains("{event}") || s.contains("{code}"))
+    {
+        return Err("use {area} plus {event} or {code}, optional {station}, {issuer}, {until} (256 bytes max)".into());
+    }
+    Ok(s.to_owned())
 }
 
 #[cfg(test)]

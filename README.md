@@ -1,114 +1,76 @@
 # Meshtastic SAME EAS Alerter
 
-Forward U.S. NOAA Weather Radio SAME alerts to a Meshtastic channel over USB serial or TCP. The Rust application decodes audio and encodes Meshtastic protobufs directly. The core receiver runs offline without the Meshtastic Python CLI.
+Listen to NOAA Weather Radio, decode **Specific Area Message Encoding (SAME)** headers, and forward alerts for your area over Meshtastic. The Rust receiver can run offline. It can send the first packet as soon as it confirms the header, while the spoken bulletin is still playing.
 
-**Experimental supplemental receiver.** Keep an official warning source available. A successful radio write does not confirm delivery to other nodes. Speech recognition can omit cancellations or change places, times and hazards.
+**[v0.9.0-beta.1 · Hardware beta](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/tag/v0.9.0-beta.1)** · [Pi setup](etc/pi/README.md) · [Receiver reference](docs/receiver.md) · [Speech](speech/README.md) · [Changelog](CHANGELOG.md)
+
+> [!WARNING]
+> Keep an independent official warning source. This experimental receiver can miss a broadcast, and a successful radio write cannot confirm delivery to every node. Meshtastic `ALERT_APP` packets can trigger urgent phone notifications. Use receive-only mode for setup and `--simulate` for recorded audio.
+
+## Start on a Raspberry Pi
+
+Use **64-bit Raspberry Pi OS**, an antenna and an RTL-SDR, compatible SoapySDR receiver or scanner audio input. The full bundle includes the receiver, WXWhisper and both English speech models. Allow space for the 2 GB download, extraction, installation and recordings.
+
+1. Download [install-arm64.tar](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/install-arm64.tar) and [SHA256SUMS](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/SHA256SUMS) into an empty directory.
+2. Check the download and start the dashboard. Stop if verification fails.
+
+   ```sh
+   sha256sum --check --ignore-missing SHA256SUMS &&
+     tar -xf install-arm64.tar &&
+     cd SAME-Pi &&
+     sudo ./setup start
+   ```
+
+3. Open the printed HTTPS address on a phone or computer on the same trusted network. Compare the certificate fingerprint with the terminal before entering the pairing code. Keep the code private.
+4. Choose your input, station and six-digit [SAME area codes](data/us.csv). Leave **Mesh output** on **Receive only**. Press **Start receiver**, listen to the station and check reception during a scheduled test.
+5. To send live alerts, configure meshtasticd separately. Confirm the channel, area filters and phone policy before enabling delivery. Keep the dashboard and daemon off the public internet.
+
+Already using the managed Pi service? Download the [smaller update](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/releases/download/v0.9.0-beta.1/update-arm64.tar.gz) and follow the [update and rollback guide](etc/pi/README.md#update-and-rollback). The update reuses installed weights. Schedule upgrades between alerts because service restarts interrupt reception. For an older standalone installation, use the full bundle and review the settings before switching over.
+
+## Choose an input
+
+| Fresh installation | Command | Device selection |
+| --- | --- | --- |
+| RTL-SDR | `sudo ./setup start rtl` | USB index or unique serial. Choose a station or run the startup scan. |
+| SoapySDR, experimental | `sudo ./setup start soapy` | Install [rx_fm](https://github.com/rxseger/rx_tools) and the appropriate driver first. Choose a fixed station. |
+| Scanner audio | `sudo ./setup start alsa` | Choose the ALSA input, such as `plughw:1,0`. Tune the scanner manually. |
+
+Under **Settings → Receiver**, add a second physical receiver to listen on two frequencies continuously. Both inputs decode independently. Matching alerts share a delivery queue with duplicate suppression. The audio monitor follows the primary and switches to the backup if the primary goes quiet or stops.
+
+![Receiver settings showing RTL-SDR at 162.550 MHz and a second SoapySDR input at 162.425 MHz](images/receiver-settings.png)
+
+A stalled input can reopen independently. Dashboard edits wait for active alert work to finish. Retuning affects only the changed input. After setup, the receiver uses the saved profile even if the web process fails.
+
+## What reaches a phone?
+
+| Policy | First packet of a supported, active alert |
+| --- | --- |
+| **Critical only** (default) | Urgent notification for [selected event codes](docs/receiver.md#phone-alerts), including tornado, severe thunderstorm and flash flood warnings |
+| **All real alerts** | Also permits supported watches and other warnings on the urgent port |
+| **Off** | Ordinary text only |
+
+Tests are ignored unless a test channel is configured. Test packets, statements, follow-up fragments and transcripts always use ordinary text. Keep the receiver clock accurate. SAME headers contain no year or authentication, so recorded warnings may appear current.
+
+The dashboard can show local captions, save alert WAVs and display packet activity. [WXWhisper](https://github.com/RCGV1/WXWhisper) speech recognition is optional. It can mishear locations, times and cancellations. Speech never decides whether to issue an alert. Routine forecasts and [Canadian Coast Guard marine monitoring](docs/receiver.md#canadian-coast-guard) stay local.
 
 ## Try it without hardware
 
-Install current stable Rust and Python 3. From this directory run
+With stable Rust, Cargo and Python 3 installed, run from the repository root.
 
 ```sh
-python3 sim/player.py --marine --noise 180
+python3 sim/player.py --marine --noise 180 --fast --timings
 ```
 
-Expect one Required Weekly Test on simulated channel 2 for Chesapeake Bay (ANZ530). The player generates three SAME bursts and end markers, substitutes mono PCM for rtl_fm and sends it through the real decoder. The simulator validates and displays outbound protobufs locally. It never opens a radio or posts to ntfy. Keep test recordings off the air.
+Expect a simulated Required Weekly Test on channel 2. To replay your own mono 16-bit PCM WAV, run `python3 sim/player.py --wav bulletin.wav`. The player always selects simulation mode.
 
-- Add `--speak` for local readout with macOS say or Linux espeak-ng. Only decoded text goes to the speaker.
-- Use `--realtime` to pace playback, or `--voice speech.raw` to insert a 48 kHz mono signed 16-bit little-endian recording.
-- Use `--wav recording.wav` to replay a whole mono 16-bit PCM WAV at its own sample rate. A file without a decodable header prints a diagnostic.
-- Pass `--binary /path/to/Meshtastic-SAME-EAS-Alerter` to skip the Cargo build.
+For direct USB serial, TCP, options for meshtasticd, geographic routes and packet formatting, see the [receiver reference](docs/receiver.md). The standalone CLI can open a radio automatically. Always pass `--simulate` when testing outside the player.
 
-## Receive live U.S. alerts
+## Validation and support
 
-Install rtl-sdr, attach the SDR and a configured radio, and build with `cargo build --release --locked`. Substitute your local NOAA frequency in Hz and radio port. **Without --simulate accepted alerts go to the live radio.**
+The beta passed 96 automated tests and 436 additional routing cases. Two of ten archived broadcasts yielded no recognizable start header. Pi OS tests used an ARM64 guest with stand-in capture drivers. Physical SDRs, sustained Pi performance and end-to-end delivery over radio still need field validation.
 
-```sh
-rtl_fm -f 162550000 -s 48000 -r 48000 | target/release/Meshtastic-SAME-EAS-Alerter --port /dev/ttyACM0 --alert-channel 0 --locations 006085,006087
-```
+Run `just check` for the core checks. Run `speech/setup --check` for the pinned speech worker. After `cargo build --release --locked`, run `python3 tests/alert_matrix.py` to verify phone policies with generated audio.
 
-Use `--host 192.168.1.20:4403` instead of a serial path for TCP. With neither option, the application tries a single detected USB serial device. On a Pi, grant your user serial device access. Specify the port if detection fails. Input is little-endian signed 16-bit mono PCM. Set `--rate` to match the stream (8–96 kHz, default 48 kHz).
+[Report an issue](https://github.com/RCGV1/Meshtastic-SAME-EAS-Alerter/issues) with the version, OS, input type and sanitized logs. Omit pairing codes, keys, private addresses and personal recordings.
 
-| Option | Behavior |
-|---|---|
-| `--alert-channel 0` | Broadcast on channel index 0–7 |
-| `--test-channel 2` | Send tests separately. Omit to suppress tests |
-| `--hops 3` | Set mesh hop limit from 1 to 7 |
-| `--locations 073000,006085` | Accept matching areas. Omit for all. National events bypass this filter |
-| `--ntfy https://server/topic` | Also post accepted messages using curl. The title is the decoded event. Use a trusted private topic |
-| `--simulate` | Local packet inspection only. Conflicts with host, port and ntfy |
-
-### Running with meshtasticd
-
-With a configured local daemon and SDR, use the following pipeline. This is a live broadcast command. Choose the frequency and channel for your station.
-
-```sh
-rtl_fm -f 162550000 -s 48000 -r 48000 | target/release/Meshtastic-SAME-EAS-Alerter --meshtasticd --alert-channel 0 --fast --timings
-```
-
-The default daemon endpoint is 127.0.0.1:4403. Use `--meshtasticd 127.0.0.1:4404` for another port. Choose only one of meshtasticd, host, port or simulation. The daemon owns the radio. Keep its plaintext TCP API on loopback or a trusted network.
-
-Both TCP options connect at startup, skip the node database (configuration ID 69420), reuse the connection, drain unsolicited data and send a heartbeat every 30 seconds while idle. An idle disconnect triggers reconnection. Connection failures retry after five seconds while idle. A pending write uses up to three connection attempts by default. Uncertain writes are never automatically replayed. Serial opens on demand per packet. See the [Meshtastic protocol guide](https://github.com/meshtastic/meshtastic-sdk/blob/main/docs/protocol.md).
-
-For unattended operation, [etc/systemd](etc/systemd) contains a sample service, launcher and environment file for Debian or Raspberry Pi OS. Review before installing. Create a dedicated same-alerter user with SDR access, check the plugdev group exists, and install rtl_fm and meshtasticd. Place the release binary and executable same-receiver in /usr/local/bin. Copy same-alerter.env to /etc/default/same-alerter and set FREQUENCY_HZ and ALERT_CHANNEL. Install same-alerter.service in /etc/systemd/system, reload systemd and start the service when ready to broadcast. Monitor with `journalctl -fu same-alerter`. The example suppresses weekly tests.
-
-### Latency and formatting
-
-| Option | Effect |
-|---|---|
-| `--fast` | Forward after two consecutive matching parsed SAME headers within 10 seconds. The normal decoder handles disagreements. The final matching header is suppressed to avoid duplicate delivery. Speech capture still follows the normal decoder. |
-| `--timings` | Print audio position from stream start and elapsed queue-to-write time per packet. The write measurement includes any pacing and connection delays. |
-| `--packet-gap-ms 2000` | Minimum spacing between live writes, 0–60000 ms. Former default was 20000. Increase for slow links or busy meshes. |
-| `--packet-bytes 200` | Split text at UTF-8 boundaries, 40–200 bytes per packet. |
-| `--attempts 3` | 1–8 foreground connection attempts. |
-| `--timeout-ms 10000` | Connect and I/O timeout, 100–60000 ms per operation. |
-| `--prefix WX --compact` | Add a label and omit issuer and callsign to save airtime. |
-
-Fast mode is opt-in. A pair of identically corrupted headers could pass before a third burst arrives. Location and test filters always apply. Notification delivery and speech recognition use separate workers. Monitor stderr for queue limits and failed sends.
-
-Try `python3 sim/player.py --fast --timings --realtime` without hardware. For a reproducible benchmark run `python3 sim/latency.py target/release/Meshtastic-SAME-EAS-Alerter --fast` and repeat without --fast. Each run uses a new process, 10 ms audio blocks, one second of initial silence and a TCP loopback device with 100 ms configuration delay. The timer measures from the first header tone to the complete text packet at the TCP endpoint. It excludes the initial silence and radio airtime.
-
-### Areas
-
-See [U.S. counties](data/us.csv) and [marine zones](data/marine.csv). A leading zero covers all subdivisions. A trailing 000 covers the whole state or marine area. Unknown codes remain numeric. Marine names come from the [NWS April 2026 coastal and Great Lakes zone file](https://www.weather.gov/gis/MarineZones) with [NWS pseudo-state codes](https://www.weather.gov/marine/nws_dissemination). Refresh with `uv run --with pyshp scripts/locations.py` after reviewing the source date and mapping.
-
-## Speech and routine forecasts
-
-See [speech setup](speech/README.md). The optional adapter receives signed little-endian 16-bit mono PCM on stdin, the rate in SAME_RATE and writes plain text to stdout. Use a trusted offline executable. No speech weights ship in the source tree.
-
-```sh
-python3 sim/player.py --voice speech.raw --transcribe speech/transcribe
-```
-
-On the receiver, `--transcribe speech/transcribe` captures accepted alert audio until end-of-message, EOF or 120 seconds. For long recordings use `--voice-seconds 180` (range 10–300). Above 135 seconds the receiver can continue through the decoder’s idle timeout, so a missing end marker can include unrelated audio. With `--timings`, stderr shows the captured duration and recognition time. The header goes out independently. Transcripts are labeled unverified and displayed locally. Explicit `--forward-transcripts` also sends them to the alert's selected channel and configured ntfy topic. This is experimental. Test in simulation first.
-
-Use `--forecast-seconds 30` with transcription for local monitoring of audio between alerts. These timed windows can include station IDs, noise or parts of announcements. They never trigger mesh alerts. Choose windows longer than inference time. Three clips can wait in memory before new clips are dropped with a warning.
-
-### Canadian Coast Guard
-
-Canadian support is limited to listening to [Coast Guard continuous marine broadcasts](https://www.canada.ca/en/canadian-coast-guard/corporate/publications/radio-aids-marine-navigation/environment-climate-change-marine-ice-warning-forecast-programs.html). Feed demodulated audio for your local station. This mode bypasses SAME decoding and disables mesh and ntfy output. The experimental model targets English speech.
-
-```sh
-target/release/Meshtastic-SAME-EAS-Alerter --coast-guard --forecast-seconds 30 --transcribe speech/transcribe < marine.raw
-```
-
-## Raspberry Pi OS simulation
-
-Install QEMU with qemu-system-aarch64, mtools, device-tree-compiler (fdtput), Python 3 and Rust via rustup. Download and verify the [Raspberry Pi OS Lite 64-bit image](https://www.raspberrypi.com/software/operating-systems/), then decompress the .xz file. Allow disk space for a temporary copy.
-
-```sh
-rustup target add aarch64-unknown-linux-musl
-python3 sim/pi.py /path/to/raspios-trixie-arm64-lite.img
-```
-
-Tested with the 2026-12-16 Lite image. The script builds a static ARM64 binary, copies the disk, configures the guest UART, boots the Pi 3B kernel and read-only root filesystem into a minimal shell and checks the simulated marine packet. It bypasses systemd and first-run setup. It uses no guest network or USB passthrough. Other image layouts may require changes to the boot filenames or serial console.
-
-## Development
-
-Run `just check` or see [.github/workflows/check.yml](.github/workflows/check.yml) for individual commands. Tests require Python 3 and curl. A loopback test emulates the radio config exchange, decodes a broadcast and checks the ntfy POST. Use `cargo audit` for RustSec dependency advisories.
-
-The receiver lives in src/audio.rs, routing in src/alert.rs, radio framing in src/mesh.rs fast matching in src/fast.rs, settings in src/config.rs and delivery workers in src/delivery.rs. src/main.rs coordinates the pipeline.
-
-![Example alert](images/Flood.jpg)
-
-This project is independent of Meshtastic LLC. Meshtastic® is its registered trademark. See [LICENSE](LICENSE). For project support contact RCGV_ on Discord or Benjaminfaer@gmail.com.
+[GPLv3](LICENSE) · Independent project. Meshtastic® is a registered trademark of Meshtastic LLC. NOAA and the National Weather Service do not endorse this software.

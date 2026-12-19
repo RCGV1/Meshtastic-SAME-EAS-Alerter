@@ -12,9 +12,14 @@ use std::{
     thread,
 };
 
+// The single speech worker can skip speculative work under load.
+static DRAFT_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+use std::sync::atomic::Ordering;
 pub struct Clip {
+    _work: crate::reload::Work,
     alert: Option<Alert>,
     samples: Vec<u8>,
+    preview: bool,
 }
 
 fn recognize(args: &Args, samples: &[u8]) -> Result<String> {
@@ -37,14 +42,143 @@ fn recognize(args: &Args, samples: &[u8]) -> Result<String> {
         .join(" "))
 }
 
-pub fn transcribe(args: &Args, queue: Receiver<Clip>, tx: SyncSender<Alert>) -> Result<()> {
+fn persistent(
+    args: &Args,
+    worker: &mut Option<crate::worker::Worker>,
+    pcm: &[u8],
+) -> Result<String> {
+    for attempt in 0..=1 {
+        if worker.is_none() {
+            *worker = Some(crate::worker::Worker::start(args)?);
+        }
+        match worker.as_mut().unwrap().recognize(pcm) {
+            Ok(line) => return Ok(line),
+            Err(e) => {
+                *worker = None;
+                if attempt == 1 {
+                    return Err(e);
+                }
+                eprintln!("Speech worker failed, restarting: {e:#}");
+            }
+        }
+    }
+    unreachable!()
+}
+
+#[derive(Clone)]
+pub struct Jobs {
+    pub alerts: SyncSender<Clip>,
+    pub routine: Option<SyncSender<Clip>>,
+}
+impl Jobs {
+    fn try_send(&self, clip: Clip) -> Result<(), ()> {
+        let tx = if clip.alert.is_none() {
+            self.routine.as_ref().unwrap_or(&self.alerts)
+        } else {
+            &self.alerts
+        };
+        tx.try_send(clip).map_err(|_| ())
+    }
+}
+fn speech_config(base: &Args, routine: bool) -> Args {
+    let mut a = base.clone();
+    if routine && a.persistent {
+        a.transcribe = std::env::var("SAME_ROUTINE_ADAPTER").ok();
+        a.profile.insert("SAME_STATUS".into(), "0".into());
+        a.profile.insert("SAME_LIVE".into(), "1".into());
+    }
+    a
+}
+pub fn transcribe(
+    args: &Args,
+    queue: Receiver<Clip>,
+    tx: SyncSender<Alert>,
+    routine: bool,
+) -> Result<()> {
     let mut failed = false;
-    for clip in queue {
+    let mut worker = None;
+    let mut config = speech_config(args, routine);
+    if routine {
+        DRAFT_BUSY.store(true, Ordering::Release);
+    }
+    if config.persistent {
+        match crate::worker::Worker::start(&config) {
+            Ok(w) => {
+                crate::dashboard::speech("Ready");
+                worker = Some(w)
+            }
+            Err(e) => {
+                crate::dashboard::speech("Preload failed");
+                eprintln!("Speech preload failed, retrying on first clip: {e:#}");
+            }
+        }
+    }
+    if routine {
+        DRAFT_BUSY.store(false, Ordering::Release);
+    }
+    let mut profile = args.profile.clone();
+    loop {
+        let request = queue.recv_timeout(std::time::Duration::from_millis(500));
+        let active = crate::reload::current();
+        let args = active.as_deref().unwrap_or(args);
+        if crate::reload::MODEL_KEYS
+            .iter()
+            .any(|k| profile.get(*k) != args.profile.get(*k))
+        {
+            profile = args.profile.clone();
+            worker = None;
+            config = speech_config(args, routine);
+            if args.persistent {
+                crate::dashboard::speech("Loading");
+                match crate::worker::Worker::start(&config) {
+                    Ok(w) => {
+                        worker = Some(w);
+                        crate::dashboard::speech("Ready");
+                    }
+                    Err(e) => {
+                        crate::dashboard::speech("Preload failed");
+                        eprintln!("Speech reload failed: {e}");
+                    }
+                }
+            } else {
+                crate::dashboard::speech("Off");
+            }
+        }
+        let clip = match request {
+            Ok(c) => c,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(_) => break,
+        };
         let start = std::time::Instant::now();
-        let text = match recognize(args, &clip.samples) {
+        crate::dashboard::speech("Decoding");
+        let result = if args.persistent {
+            persistent(&config, &mut worker, &clip.samples)
+        } else {
+            recognize(args, &clip.samples)
+        };
+        crate::dashboard::speech(if result.is_ok() { "Ready" } else { "Failed" });
+        if args.timings && routine {
+            eprintln!(
+                "routine={} samples={} latency_ms={:.1}",
+                if clip.preview { "draft" } else { "final" },
+                clip.samples.len() / 2,
+                start.elapsed().as_secs_f64() * 1000.
+            );
+        }
+        if clip.preview && clip.alert.is_none() {
+            DRAFT_BUSY.store(false, Ordering::Release);
+            match result {
+                Ok(line) => crate::dashboard::draft(&line),
+                Err(e) => eprintln!("Skipped draft: {e:#}"),
+            }
+            continue;
+        }
+        crate::dashboard::draft("");
+        let text = match result {
             Ok(t) if t.is_empty() => continue,
             Ok(t) => t,
             Err(e) => {
+                crate::dashboard::speech("Failed");
                 failed = true;
                 eprintln!("Transcription failed: {e:#}");
                 continue;
@@ -57,8 +191,24 @@ pub fn transcribe(args: &Args, queue: Receiver<Clip>, tx: SyncSender<Alert>) -> 
                 start.elapsed().as_secs_f64() * 1000.
             );
         }
+        if clip.preview {
+            // A truncated first decode can contain an invented continuation.
+            // Keep it local and show only the first sentence.
+            if let Some(line) = crate::preview::sentence(&text) {
+                crate::dashboard::event(
+                    "preview",
+                    || serde_json::json!({"text":line,"key":clip.alert.as_ref().map(|a|&a.key)}),
+                );
+                println!("Preview · {line}");
+            }
+            continue;
+        }
+        crate::dashboard::event(
+            "transcript",
+            || serde_json::json!({"text":text,"key":clip.alert.as_ref().map(|a|&a.key)}),
+        );
         if let Some(mut a) = clip.alert {
-            a.body = format!("{} [unverified transcript] {text}", a.title);
+            a.set_transcript(&text);
             if args.forward_transcripts {
                 a.queued = std::time::Instant::now();
                 tx.send(a)?;
@@ -89,8 +239,18 @@ pub fn listen(
     args: &Args,
     mut input: impl Read,
     tx: &SyncSender<Alert>,
-    jobs: SyncSender<Clip>,
+    jobs: Jobs,
+    mut recorder: Option<crate::record::Recorder>,
+    slot: Option<&crate::sources::Slot>,
 ) -> Result<()> {
+    let make_health = |args: &Args| {
+        let mut a = args.clone();
+        if slot.is_some() {
+            a.watchdog_seconds = None;
+        }
+        crate::health::Health::new(&a)
+    };
+    let mut health = make_health(args);
     let locations = Locations::load()?;
     let mut rx = SameReceiverBuilder::new(args.rate)
         .with_agc_gain_limits(1.0 / i16::MAX as f32, 1.0 / 200.)
@@ -108,23 +268,35 @@ pub fn listen(
                 sample as f64 * 1000. / args.rate as f64
             )
         }
-        tx.try_send(alert.clone())
+        let mut routed = alert.clone();
+        routed.input = slot.map(|s| s.index);
+        tx.try_send(routed)
             .context("alert delivery queue unavailable")
     };
     let mut detected = false;
     let mut active = false;
+    let mut onset = None;
     let mut accepted = None;
     let mut samples = Vec::new();
     let mut elapsed = 0usize;
     let mut started = 0;
     let mut last_burst = None;
-    let voice_limit = args.rate as usize * 2 * args.voice_seconds as usize;
+    let mut live_args = crate::reload::current();
+    let mut pending = None;
+    let mut carrier = false;
+    let mut on_air = false;
+    let default_draft = std::env::var("DRAFT_SECONDS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(0);
     let mut dropped = false;
     let mut submit = |alert: Option<Alert>, samples: &mut Vec<u8>| {
         if !samples.is_empty()
             && jobs
                 .try_send(Clip {
+                    _work: crate::reload::Work::new(),
                     alert,
+                    preview: false,
                     samples: std::mem::take(samples),
                 })
                 .is_err()
@@ -138,8 +310,38 @@ pub fn listen(
         if n == 0 {
             break;
         }
+        let _block = slot.map(|s| s.block());
+        if let Some(s) = slot {
+            if s.stopping() {
+                break;
+            }
+            let updated = crate::reload::current();
+            if let (Some(old), Some(new)) = (&live_args, &updated)
+                && old.health_seconds != new.health_seconds
+            {
+                health = make_health(new);
+            }
+            live_args = updated;
+        }
+        let args = live_args.as_deref().unwrap_or(args);
+        let voice_limit = args.rate as usize * 2 * args.voice_seconds as usize;
+        let step = args
+            .profile
+            .get("DRAFT_SECONDS")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(default_draft);
+        let draft_step = if args.dashboard.is_some() && args.persistent && (2..=4).contains(&step) {
+            step * args.rate as usize * 2
+        } else {
+            0
+        };
         let total = n + carry;
         let data = &buffer[..total & !1];
+        let monitor = slot.is_none_or(|s| s.observe(data));
+        if monitor {
+            crate::dashboard::audio(data);
+        }
+        health.observe(data);
         if !args.coast_guard {
             let pcm = data
                 .as_chunks::<2>()
@@ -148,7 +350,18 @@ pub fn listen(
                 .map(|b| i16::from_le_bytes(*b) as f32);
             for event in rx.iter_events(pcm) {
                 let sample = event.input_sample_counter();
-                if event.burst().is_some() {
+                if let sameold::SameEventType::Link(state) = event.what() {
+                    carrier = matches!(
+                        state,
+                        sameold::LinkState::Searching | sameold::LinkState::Reading
+                    );
+                }
+                if let Some(raw) = event.burst() {
+                    crate::dashboard::event(
+                        "burst",
+                        || serde_json::json!({"sample":sample,"text":String::from_utf8_lossy(raw).trim_end_matches(char::is_control)}),
+                    );
+                    health.bursts += 1;
                     last_burst = Some(sample);
                 }
                 if args.fast
@@ -156,6 +369,13 @@ pub fn listen(
                     && let Some(a) = locations.route(args, &h)
                 {
                     detected = true;
+                    crate::dashboard::header(
+                        &a,
+                        h.message(),
+                        sample,
+                        "matching pair",
+                        slot.map(|s| s.index),
+                    );
                     enqueue(&a, sample, "matching-pair")?;
                 }
                 let Some(message) = event.into_message_ok() else {
@@ -163,15 +383,39 @@ pub fn listen(
                 };
                 match message {
                     Message::StartOfMessage(h) => {
+                        on_air = true;
+                        health.headers += 1;
+                        if active && accepted.is_some() {
+                            submit(accepted.take(), &mut samples);
+                        }
                         samples.clear();
                         detected = true;
                         active = true;
                         started = sample;
                         elapsed = 0;
                         accepted = locations.route(args, &h);
+                        if let Some(a) = accepted.as_mut() {
+                            a.input = slot.map(|s| s.index);
+                        }
+                        onset = args
+                            .preview_seconds
+                            .map(|_| crate::preview::Onset::default());
+                        if let Some(rec) = &mut recorder {
+                            rec.finish();
+                            if args.record_dir.is_some() && accepted.is_some() {
+                                rec.begin(h.event_str());
+                            }
+                        }
                         if let Some(a) = &accepted
                             && !fast.sent_recently(h.message(), sample, args.rate)
                         {
+                            crate::dashboard::header(
+                                a,
+                                h.message(),
+                                sample,
+                                "transport",
+                                slot.map(|s| s.index),
+                            );
                             enqueue(a, sample, "transport")?
                         }
                     }
@@ -189,7 +433,14 @@ pub fn listen(
                         {
                             continue;
                         }
+                        on_air = false;
+                        if active {
+                            crate::dashboard::event("end", || serde_json::json!(sample));
+                        }
                         fast = Default::default();
+                        if active && let Some(rec) = &mut recorder {
+                            rec.end();
+                        }
                         if accepted.is_some() {
                             submit(accepted.take(), &mut samples)
                         }
@@ -200,14 +451,53 @@ pub fn listen(
                 }
             }
         }
+        if let Some(rec) = &mut recorder {
+            rec.push(data);
+        }
         elapsed += data.len();
         if active {
             if args.transcribe.is_some() && accepted.is_some() {
-                samples.extend(data)
+                samples.extend(data);
+                if let (Some(gate), Some(seconds)) = (&mut onset, args.preview_seconds)
+                    && let Some(offset) = gate.update(&samples, args.rate as usize)
+                    && let Some(window) =
+                        samples.get(offset..offset + seconds as usize * args.rate as usize * 2)
+                {
+                    if args.timings {
+                        eprintln!(
+                            "preview_offset_ms={:.0}",
+                            offset as f64 * 500. / args.rate as f64
+                        );
+                    }
+                    if jobs
+                        .try_send(Clip {
+                            _work: crate::reload::Work::new(),
+                            alert: accepted.clone(),
+                            samples: window.to_vec(),
+                            preview: true,
+                        })
+                        .is_err()
+                    {
+                        eprintln!("Speech queue busy, skipped preview");
+                    }
+                    onset = None;
+                }
+                if let Some(window) = args.live_seconds
+                    && elapsed < voice_limit
+                    && samples.len() >= window as usize * args.rate as usize * 2
+                {
+                    let split = pause(&samples, args.rate as usize);
+                    let tail = samples.split_off(split);
+                    submit(accepted.clone(), &mut samples);
+                    samples = tail;
+                }
             }
             if elapsed >= voice_limit {
+                if let Some(rec) = &mut recorder {
+                    rec.finish();
+                }
                 if !samples.is_empty() {
-                    samples.truncate(voice_limit);
+                    samples.truncate(samples.len().saturating_sub(elapsed - voice_limit));
                     eprintln!(
                         "Reached alert capture limit of {} seconds",
                         args.voice_seconds
@@ -219,16 +509,106 @@ pub fn listen(
                 active = false;
                 elapsed = 0;
             }
-        } else if let Some(seconds) = args.forecast_seconds {
+        } else if !monitor {
+            samples.clear();
+        } else if let Some(seconds) = args.forecast_seconds
+            && !((pending.is_some() || slot.is_some_and(|s| s.draining())) && samples.is_empty())
+        {
+            let before = samples.len();
             samples.extend(data);
-            if samples.len() >= args.rate as usize * 2 * seconds as usize {
-                submit(None, &mut samples)
+            let end = args.rate as usize * 2 * seconds as usize;
+            if samples.len() >= end {
+                let tail = if pending.is_none() && !slot.is_some_and(|s| s.draining()) {
+                    samples.split_off(end)
+                } else {
+                    Vec::new()
+                };
+                submit(None, &mut samples);
+                samples = tail;
+            } else if draft_step > 0
+                && before / draft_step != samples.len() / draft_step
+                && end - samples.len() > args.rate as usize
+                // A draft is disposable. Leave queue space for a final or
+                // alert while inference, recording or delivery is outstanding.
+                && crate::reload::idle()
+                && !DRAFT_BUSY.swap(true, Ordering::AcqRel)
+            {
+                // Bound extra work even for multi-minute final windows. Never route drafts.
+                let frame = samples.len() / draft_step * draft_step;
+                let offset = frame.saturating_sub(args.rate as usize * 16);
+                if jobs
+                    .try_send(Clip {
+                        _work: crate::reload::Work::new(),
+                        alert: None,
+                        preview: true,
+                        samples: samples[offset..frame].to_vec(),
+                    })
+                    .is_err()
+                {
+                    DRAFT_BUSY.store(false, Ordering::Release);
+                }
+            }
+        }
+        // Apply at the end of a block, after processing any new SAME bursts.
+        // Finish an open routine window before changing its decoder or retuning.
+        // Extended captures ignore the decoder's synthetic 135 s end marker.
+        // A lost real EOM must not keep a pending edit blocked forever.
+        // Active work tickets still protect recording, inference and delivery.
+        if on_air
+            && !active
+            && rx.input_sample_counter().saturating_sub(started)
+                >= u64::from(args.voice_seconds.max(135)) * u64::from(args.rate)
+        {
+            on_air = false;
+            eprintln!("Missing end marker, released settings hold after capture timeout");
+        }
+        if let Some(s) = slot {
+            let assembling = last_burst.is_some_and(|n| {
+                rx.input_sample_counter().saturating_sub(n) < u64::from(args.rate) * 3
+            });
+            s.set_busy(carrier || assembling || on_air || active || !samples.is_empty());
+        }
+        if slot.is_none()
+            && let Some(v) = crate::reload::pending()
+        {
+            pending = (v.profile != args.profile).then_some(v);
+        }
+        if let Some(next) = pending.as_ref() {
+            let retune = next.profile["FREQUENCY_HZ"] != args.profile["FREQUENCY_HZ"];
+            let speech_change = crate::reload::MODEL_KEYS
+                .iter()
+                .any(|k| next.profile[*k] != args.profile[*k])
+                || next.forecast_seconds != args.forecast_seconds;
+            let assembling = last_burst.is_some_and(|n| {
+                rx.input_sample_counter().saturating_sub(n) < u64::from(args.rate) * 3
+            });
+            if !carrier
+                && !assembling
+                && !on_air
+                && !active
+                && crate::reload::idle()
+                && (!(retune || speech_change) || samples.is_empty())
+            {
+                if retune {
+                    eprintln!("Station change ready after draining alert and speech");
+                    break;
+                }
+                if next.health_seconds != args.health_seconds
+                    || next.watchdog_seconds != args.watchdog_seconds
+                {
+                    health = crate::health::Health::new(next);
+                }
+                crate::reload::apply(next.clone());
+                live_args = pending.take();
             }
         }
         carry = total % 2;
         if carry != 0 {
             buffer[0] = buffer[total - 1]
         }
+    }
+    if let Some(rec) = recorder {
+        rec.close()?;
     }
     ensure!(carry == 0, "truncated PCM sample");
     if active || samples.len() >= args.rate as usize * 2 {
@@ -239,4 +619,22 @@ pub fn listen(
     }
     ensure!(!dropped, "audio clips were dropped");
     Ok(())
+}
+
+// Center of the quietest 100 ms in the last two seconds, on a sample boundary.
+fn pause(samples: &[u8], rate: usize) -> usize {
+    let width = (rate / 10) * 2;
+    let start = samples.len().saturating_sub(20 * width);
+    let index = samples[start..]
+        .chunks_exact(width)
+        .enumerate()
+        .min_by_key(|(_, b)| {
+            b.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|v| i64::from(i16::from_le_bytes(*v)).pow(2))
+                .sum::<i64>()
+        })
+        .map_or(0, |(i, _)| i);
+    start + index * width + (width / 4) * 2
 }

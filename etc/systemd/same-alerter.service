@@ -1,14 +1,18 @@
 [Unit]
 Description=NOAA SAME to meshtasticd
-After=meshtasticd.service
-Wants=meshtasticd.service
+After=meshtasticd.service network-online.target
+Wants=meshtasticd.service network-online.target
 
 [Service]
 Type=simple
 User=same-alerter
-SupplementaryGroups=plugdev
+SupplementaryGroups=plugdev audio
+Environment=STATE_FILE=/var/lib/same-alerter/active WATCHDOG_SECONDS=30 HEALTH_SECONDS=60
 EnvironmentFile=/etc/default/same-alerter
-ExecStart=/usr/local/bin/same-receiver
+StateDirectory=same-alerter
+StateDirectoryMode=0750
+Environment=PATH=/opt/same-alerter/current:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/same-alerter/current/same-receiver
 Restart=always
 RestartSec=5
 NoNewPrivileges=yes

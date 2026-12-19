@@ -1,10 +1,14 @@
 [package]
 name = "Meshtastic-SAME-EAS-Alerter"
-version = "0.8.0"
+version = "0.9.0-beta.1"
 edition = "2024"
+default-run = "Meshtastic-SAME-EAS-Alerter"
 
 [dependencies]
 anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+getrandom = "0.3"
+serde_json = "1"
 clap = { version = "4", features = ["derive"] }
 csv = "1"
 meshtastic = { version = "0.1.9", default-features = false }
@@ -12,3 +16,10 @@ prost = "0.14"
 sameold = { version = "0.6", default-features = false }
 serialport = { version = "4", default-features = false }
 strum = "0.27"
+httparse = "1.10"
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+
+[build-dependencies]
+flate2 = "1"
+base64 = "0.22"
+ring = "0.17"

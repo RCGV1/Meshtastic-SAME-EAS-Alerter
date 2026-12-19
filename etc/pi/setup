@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Run from an extracted ARM64 release. Config and recordings live outside releases.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+base=/opt/same-alerter
+config=/etc/default/same-alerter
+unit=/etc/systemd/system/same-alerter.service
+die() { echo "$*" >&2; exit 1; }
+[[ $(uname -m) == aarch64 && $(uname -s) == Linux ]] || die "Requires 64-bit Raspberry Pi OS"
+[[ $EUID == 0 ]] || die "Use sudo ./setup"
+areas=
+model=
+action=${1:-help}
+if [[ $action == devices ]]; then
+    for tool in rtl_fm rtl_power rx_fm SoapySDRUtil arecord; do
+        command -v "$tool" || echo "$tool unavailable"
+    done
+    if systemctl is-active --quiet same-alerter; then
+        echo "Skipping hardware probes while the receiver is running."
+    else
+        if command -v SoapySDRUtil >/dev/null; then timeout 15 SoapySDRUtil --find || true; fi
+        if command -v arecord >/dev/null; then arecord -l || true; fi
+    fi
+    exit 0
+fi
+# Idempotent entry point. Never rotate credentials or interrupt a running installation.
+if [[ $action == start ]]; then
+    if [[ -e $base/current ]]; then
+        systemctl enable --now same-alerter
+        address=$(sed -n 's/^WEB_LISTEN=//p' "$config" | tail -1)
+        if [[ -n $address ]]; then
+            printf 'Open https://%s/\nPairing code ' "$address"
+            cat /etc/same-alerter-web/pair
+            openssl x509 -in /etc/same-alerter-web/cert.pem -noout -fingerprint -sha256
+        else
+            echo "Started existing CLI installation. Enable the dashboard with sudo ./setup web PRIVATE_IPV4."
+        fi
+        exit 0
+    fi
+    export SAME_SETUP_BACKEND=${2:-rtl}
+    address=$(ip -4 -o address show scope global | awk '{split($4,a,"/");if(a[1] ~ /^(10|192[.]168|172[.](1[6-9]|2[0-9]|3[01]))[.]/){print a[1];exit}}')
+    [[ -n $address ]] || address=127.0.0.1
+    exec ./setup web "$address"
+fi
+# Bootstrap the HTTPS listener without starting an unconfigured receiver.
+if [[ $action == web ]]; then
+    address=${2:-}
+    port=${3:-8787}
+    [[ $address =~ ^(10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+$ || $address == 127.0.0.1 ]] || die "Use sudo ./setup web PRIVATE_IPV4 [PORT]"
+    [[ $port =~ ^[1-9][0-9]{3,4}$ ]] && (( port>=1024 && port<=65535 )) || die "Choose port 1024–65535"
+    ip -4 -o address show | awk '{split($4,addr,"/");print addr[1]}' | grep -Fxq "$address" || die "Choose an address assigned to this receiver"
+    if ! command -v openssl >/dev/null; then apt-get update; apt-get install -y openssl; fi
+    if [[ ! -e $base/current ]]; then
+        ./setup install auto 0
+    fi
+    grep -q 'WEB_LISTEN' "$base/current/same-receiver" || die "Update the managed installation first with sudo ./setup update"
+    folder=/etc/same-alerter-web
+    install -d -m 750 -o root -g same-alerter "$folder"
+    umask 077
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 365 -subj "/CN=SAME Receiver" \
+      -addext "subjectAltName=IP:$address,IP:127.0.0.1,DNS:localhost" -addext "extendedKeyUsage=serverAuth" \
+      -keyout "$folder/key.pem" -out "$folder/cert.pem"
+    openssl rand -hex 6 >"$folder/pair"
+    chgrp same-alerter "$folder"/{key.pem,cert.pem,pair}
+    chmod 640 "$folder"/{key.pem,cert.pem,pair}
+    sed -i '/^WEB_LISTEN=/d' "$config"
+    printf '\nWEB_LISTEN=%s:%s\n' "$address" "$port" >>"$config"
+    systemctl enable same-alerter
+    systemctl restart same-alerter
+    printf 'Open https://%s:%s/\nPairing code ' "$address" "$port"
+    cat "$folder/pair"
+    openssl x509 -in "$folder/cert.pem" -noout -fingerprint -sha256
+    exit 0
+fi
+if [[ $action == wizard ]]; then
+    read -r -p "Station in Hz or auto [auto]: " freq
+    read -r -p "Mesh channel (0–7) [0]: " channel
+    read -r -p "SAME areas, comma-separated [all]: " areas
+    [[ -z $areas || $areas =~ ^[0-9]{6}(,[0-9]{6})*$ ]] || die "Invalid SAME areas"
+    read -r -p "Speech small, medium or off [small]: " model
+    [[ ${model:-small} =~ ^(small|medium|off)$ ]] || die "Invalid speech model"
+    set -- install "${freq:-auto}" "${channel:-0}"
+    action=install
+fi
+case $action in
+    install)
+        [[ ! -e $base/current && ! -e $config && ! -e $unit ]] || die "Existing installation or custom files found. Use update for a managed install."
+        [[ ${2:-} =~ ^(auto|162(400|425|450|475|500|525|550)000)$ && ${3:-} =~ ^[0-7]$ ]] || die "Use sudo ./setup install FREQUENCY_HZ CHANNEL"
+        ;;
+    update|rollback)
+        [[ -L $base/current && -f $config ]] || die "No managed installation"
+        ;;
+    *) die "Use sudo ./setup start [rtl|soapy|alsa], devices, web PRIVATE_IPV4 [PORT], wizard, install FREQUENCY_HZ CHANNEL, update or rollback" ;;
+esac
+install -d -m 755 "$base/releases"
+exec 9>"$base/setup.lock"
+flock -n 9 || die "Another setup is running"
+old=$(readlink "$base/current" || true)
+previous=$(readlink "$base/previous" || true)
+if [[ $action == rollback ]]; then
+    [[ -n $previous && -x $previous/wxwhisper ]] || die "No previous release"
+    if grep -q '^WEB_LISTEN=.' "$config" && ! grep -q 'WEB_LISTEN' "$previous/same-receiver"; then
+        die "The previous release cannot use the saved web settings. Rollback cancelled."
+    fi
+    release=$previous
+else
+    sha256sum --quiet -c SHA256SUMS
+    ./Meshtastic-SAME-EAS-Alerter --version
+    ./wxwhisper </dev/null
+    if [[ $action == install ]]; then
+        backend=${SAME_SETUP_BACKEND:-rtl}
+        case $backend in
+            rtl)
+                device=0
+                if ! command -v rtl_fm >/dev/null; then apt-get update; apt-get install -y rtl-sdr; fi ;;
+            soapy)
+                device=driver=hackrf
+                command -v rx_fm >/dev/null || die "Install rx_fm and the local SoapySDR module for your device first." ;;
+            alsa)
+                device=plughw:1,0
+                if ! command -v arecord >/dev/null; then apt-get update; apt-get install -y alsa-utils; fi ;;
+            *) die "Choose sudo ./setup start rtl, soapy or alsa" ;;
+        esac
+        getent group plugdev >/dev/null || groupadd --system plugdev
+        if ! id same-alerter >/dev/null 2>&1; then
+            useradd --system --user-group --home-dir /var/lib/same-alerter --no-create-home --shell /usr/sbin/nologin same-alerter
+        fi
+    fi
+    getent group audio >/dev/null || groupadd --system audio
+    release=$(mktemp -d "$base/releases/build-XXXXXXXX")
+    trap 'rm -rf -- "$release"' EXIT
+    chmod 755 "$release"
+    install -m 755 wxwhisper Meshtastic-SAME-EAS-Alerter same-receiver pi_bench.py live_bench.py "$release/"
+    install -m 644 same-alerter.service "$release/"
+    if [[ -n $old && -d $old/models ]] && cmp -s models.sha256 "$old/models.sha256"; then
+        cp -al "$old/models" "$release/models"
+    else
+        cp -R models "$release/"
+        chmod -R a+rX "$release/models"
+        # A beta update can carry new adapters without reshipping the base weights.
+        for size in small medium; do
+            weight=models/$size/weights.npz
+            if [[ ! -f $release/$weight ]]; then
+                [[ -n $old && -f $old/$weight ]] || die "Missing $weight. Use the full bundle."
+                ln "$old/$weight" "$release/$weight"
+            fi
+        done
+    fi
+    install -m 644 models.sha256 "$release/"
+    (cd "$release"; sha256sum --quiet -c models.sha256)
+    if [[ $action == install ]]; then
+        install -m 640 same-alerter.env "$config"
+        if [[ $backend != rtl ]]; then
+            set -- install 162550000 "$3"
+        fi
+        printf 'SDR_BACKEND=%s\nSDR_DEVICE=%s\n' "$backend" "$device" >>"$config"
+        sed -i "s/^FREQUENCY_HZ=.*/FREQUENCY_HZ=$2/;s/^ALERT_CHANNEL=.*/ALERT_CHANNEL=$3/;s/^LOCATIONS=.*/LOCATIONS=${areas:-}/;s/^SAME_MODEL=.*/SAME_MODEL=${model:-small}/" "$config"
+    fi
+    trap - EXIT
+fi
+activate() {
+    ln -sfn "$1" "$base/switch"
+    mv -Tf "$base/switch" "$base/current"
+    install -m 644 "$1/same-alerter.service" "$unit"
+    systemctl daemon-reload
+}
+active=0
+if systemctl is-active --quiet same-alerter; then active=1; fi
+activate "$release"
+if (( active )); then
+    if ! systemctl restart same-alerter || ! sleep 3 || ! systemctl is-active --quiet same-alerter; then
+        if [[ -n $old ]]; then activate "$old"; systemctl restart same-alerter; fi
+        die "Service failed to restart. Check journalctl -u same-alerter."
+    fi
+fi
+if [[ -n $old ]]; then ln -sfn "$old" "$base/previous"; fi
+if [[ $previous == "$base"/releases/build-* && $previous != "$release" && $previous != "$old" ]]; then
+    rm -rf -- "$previous"
+fi
+echo "Installed $release. Settings in $config."
+if (( ! active )); then echo "After configuring meshtasticd and your radio, start live delivery with sudo systemctl enable --now same-alerter"; fi

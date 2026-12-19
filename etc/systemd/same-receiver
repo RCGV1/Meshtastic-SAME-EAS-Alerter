@@ -1,11 +1,97 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n ${WEB_LISTEN:-} ]]; then
+    exec Meshtastic-SAME-EAS-Alerter web --listen "$WEB_LISTEN" --dir /var/lib/same-alerter \
+        --credentials /etc/same-alerter-web --launcher /opt/same-alerter/current/same-receiver
+fi
 : "${FREQUENCY_HZ:?Set FREQUENCY_HZ to your local NOAA station}"
 : "${ALERT_CHANNEL:?Choose the configured mesh channel}"
+# Single startup sweep. Use channel power relative to the adjacent noise floor.
+scan_station() {
+    LC_ALL=C timeout -k 2 15 rtl_power -d "${SDR_DEVICE:-0}" -1 -i 3 -f 162350000:162600000:1000 - |
+    LC_ALL=C awk -F, '
+    {
+        for (i=7; i<=NF; i++) {
+            if ($i !~ /^[[:space:]]*-?[0-9]+([.][0-9]+)?[[:space:]]*$/) continue
+            hz=$3+(i-7)*$5
+            for (ch=0; ch<7; ch++) {
+                d=hz-(162400000+25000*ch); if (d<0) d=-d
+                if (d<=6000) {power[ch]+=$i; n[ch]++}
+                if (d>=9500 && d<=12000) {noise[ch]+=$i; m[ch]++}
+            }
+        }
+    }
+    END {
+        best=3
+        for (ch=0; ch<7; ch++) if (m[ch] && n[ch]) {
+            score=power[ch]/n[ch]-noise[ch]/m[ch]
+            f=162400000+25000*ch
+            printf "station_hz=%d contrast_db=%.1f\n",f,score >"/dev/stderr"
+            if(score>best) {best=score; winner=f}
+        }
+        if(!winner) exit 1
+        printf "%d\n",winner
+    }'
+}
+if [[ ${1:-} == --rtl-auto ]]; then
+    hz=$(scan_station) || { echo "No clear station. Choose a fixed frequency." >&2; exit 1; }
+    echo "Selected station $hz" >&2
+    exec rtl_fm -d "$SDR_DEVICE" -f "$hz" -M fm -s 48000
+fi
+if [[ ${FREQUENCY_HZ:-} == auto && -z ${SAME_EXTERNAL_FEED:-} && -z ${SAME_INITIAL_PROFILE:-} && -z ${SDR_BACKEND:-} && -z ${BACKUP_BACKEND:-} ]]; then
+    FREQUENCY_HZ=$(scan_station) || { echo "No clear station. Set FREQUENCY_HZ manually." >&2; exit 1; }
+    echo "Selected station $FREQUENCY_HZ" >&2
+fi
 args=(--meshtasticd "${DAEMON_ADDRESS:-127.0.0.1:4403}" --alert-channel "$ALERT_CHANNEL"
       --packet-gap-ms "${PACKET_GAP_MS:-2000}" --hops "${HOPS:-3}" --timings)
+if [[ ${DELIVERY:-1} == 0 || -n ${SAME_EXTERNAL_FEED:-} ]]; then
+    args=(--simulate "${args[@]:2}")
+fi
+if [[ -n ${TIMEOUT_MS:-} ]]; then args+=(--timeout-ms "$TIMEOUT_MS"); fi
+if [[ -n ${ATTEMPTS:-} ]]; then args+=(--attempts "$ATTEMPTS"); fi
+if [[ -n ${TEST_CHANNEL:-} ]]; then args+=(--test-channel "$TEST_CHANNEL"); fi
+if [[ -n ${DASHBOARD_PORT:-} ]]; then args+=(--dashboard "$DASHBOARD_PORT"); fi
+if [[ -n ${ROUTES:-} ]]; then args+=(--route "$ROUTES"); fi
+if [[ -n ${CHANNEL_POLICY:-} ]]; then args+=(--channel-policy "$CHANNEL_POLICY"); fi
+if [[ -n ${MESSAGE_TEMPLATE:-} ]]; then args+=("--template=$MESSAGE_TEMPLATE"); fi
+if [[ -n ${PACKET_BYTES:-} ]]; then args+=(--packet-bytes "$PACKET_BYTES"); fi
+if [[ -n ${BUSY_PERCENT:-} ]]; then args+=(--busy-percent "$BUSY_PERCENT"); fi
+if [[ -n ${DEFER_SECONDS:-} ]]; then args+=(--defer-seconds "$DEFER_SECONDS"); fi
+if [[ ${TRACK_DELIVERY:-0} == 1 && ${DELIVERY:-1} == 1 && -z ${SAME_EXTERNAL_FEED:-} ]]; then args+=(--track-delivery); fi
+if [[ -n ${STATE_FILE:-} ]]; then args+=(--state-file "$STATE_FILE"); fi
+if [[ -n ${WATCHDOG_SECONDS:-} ]]; then args+=(--watchdog-seconds "$WATCHDOG_SECONDS"); fi
+if [[ -n ${HEALTH_SECONDS:-} ]]; then args+=(--health-seconds "$HEALTH_SECONDS"); fi
+if [[ -n ${ALERT_APP:-} ]]; then args+=(--alert-app "$ALERT_APP"); fi
 if [[ -n ${LOCATIONS:-} ]]; then args+=(--locations "$LOCATIONS"); fi
 if [[ -n ${PREFIX:-} ]]; then args+=(--prefix "$PREFIX"); fi
 if [[ ${FAST:-0} == 1 ]]; then args+=(--fast); fi
 if [[ ${COMPACT:-0} == 1 ]]; then args+=(--compact); fi
-rtl_fm -f "$FREQUENCY_HZ" -s 48000 -r 48000 | Meshtastic-SAME-EAS-Alerter "${args[@]}"
+if [[ -n ${VOICE_SECONDS:-} ]]; then args+=(--voice-seconds "$VOICE_SECONDS"); fi
+if [[ ${RECORD_ALERTS:-0} == 1 ]]; then
+    args+=(--record-dir "${SAME_DATA_DIR:-/var/lib/same-alerter}/recordings" --keep-recordings "${KEEP_RECORDINGS:-50}")
+fi
+export SAME_MODELS=${SAME_MODELS:-/opt/same-alerter/current/models}
+case ${SAME_MODEL:-off} in
+    small|medium)
+        export SAME_PRECISION=${SAME_PRECISION:-q8}
+        args+=(--persistent --transcribe wxwhisper)
+        if [[ ${FORECAST_SECONDS:-0} != 0 ]]; then args+=(--forecast-seconds "$FORECAST_SECONDS"); fi
+        if [[ ${FORWARD_TRANSCRIPTS:-0} == 1 ]]; then args+=(--forward-transcripts); fi
+        preview=${PREVIEW_SECONDS:-0}
+        if [[ $preview == auto ]]; then
+            if [[ $SAME_MODEL == small ]]; then preview=5; else preview=8; fi
+        fi
+        if [[ $preview != 0 ]]; then args+=(--preview-seconds "$preview")
+        elif [[ ${LIVE_SECONDS:-0} != 0 ]]; then args+=(--live-seconds "$LIVE_SECONDS"); fi ;;
+    off) ;;
+    *) echo "SAME_MODEL must be small, medium or off" >&2; exit 2 ;;
+esac
+if [[ -n ${SAME_EXTERNAL_FEED:-} ]]; then
+    exec Meshtastic-SAME-EAS-Alerter "${args[@]}" < <("$SAME_EXTERNAL_FEED")
+fi
+if [[ -n ${SAME_INITIAL_PROFILE:-} || -n ${SDR_BACKEND:-} || -n ${BACKUP_BACKEND:-} ]]; then
+    export SAME_INGEST=1 SAME_CAPTURE_HELPER="$0"
+    exec Meshtastic-SAME-EAS-Alerter "${args[@]}" </dev/null
+fi
+# Keep the receiver in the foreground. A hung SDR must not block a restart.
+exec Meshtastic-SAME-EAS-Alerter "${args[@]}" < <(rtl_fm -f "$FREQUENCY_HZ" -s 48000 -r 48000)

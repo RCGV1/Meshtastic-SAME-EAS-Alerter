@@ -70,3 +70,18 @@ class Daemon(unittest.TestCase):
                 app.stdin.close()
                 self.assertIn(b"Required Weekly Test", receive(stream))
                 self.assertEqual(app.wait(timeout=5), 0)
+
+    def test_handshake_timeout_does_not_mark_alert_delivered(self):
+        import tempfile
+        from pathlib import Path
+        from test_mesh_options import pcm
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "sent"
+            with daemon("--timeout-ms", "300", "--attempts", "1",
+                        "--state-file", state) as (listener, app):
+                # No handshake responses. Keep the TCP listener local and open.
+                app.stdin.write(pcm("TOR"))
+                app.stdin.close()
+                self.assertNotEqual(app.wait(timeout=8), 0)
+                self.assertIn(b"Radio write failed", app.stderr.read())
+                self.assertFalse(state.exists() and state.read_bytes())

@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAME · Receiver</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1117;--panel:#131b24;--line:#273340;--fg:#edf3fa;--muted:#99acbe;--accent:#66e6bc;--sky:#86bdff;--amber:#ffc17a;--mono:"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main,header{max-width:1350px;margin:auto;padding:0 4vw}
+header,.row,.tabs,button,.label,.tag,nav{display:flex;align-items:center;gap:10px}
+header{height:70px;gap:38px}
+.top{background:#0f151d;border-bottom:1px solid var(--line)}
+.brand{font-weight:750;font-size:19px;letter-spacing:-.5px}
+.brand svg{width:32px;height:32px;color:var(--accent)}
+nav{height:100%;gap:25px}
+button,select{cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:0}
+button:hover,nav .on{color:white}
+nav button{color:var(--muted);font-size:14px;height:100%;border-bottom:2px solid transparent}
+nav .on{border-color:var(--accent)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px;flex-shrink:0}
+.right{margin-left:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+.green{color:var(--accent)}.blue{color:var(--sky)}.gold{color:var(--amber)}.dim,small{color:var(--muted)}
+small{font-size:13px}strong{font-weight:600}
+.mono,time,code,.tag,.label{font:13px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+#status{font-size:13px}
+main{padding-bottom:35px}
+section,article{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+section{margin-top:20px}
+article{padding:20px 22px}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.7px;line-height:1.23}h2{font-size:17px;letter-spacing:-.3px}
+.label{color:var(--muted);font-size:11px;letter-spacing:1.25px;text-transform:uppercase;font-weight:600}
+.tag{padding:3px 9px;font-size:12px;border-radius:5px;background:#233043;color:var(--sky)}
+button.box,select,.box{padding:8px 13px;background:#1c2733;border:1px solid #354352;border-radius:8px;font-size:14px}
+button.box:hover,select:hover{background:#263444}
+#source{gap:14px;margin:21px 0 16px}
+#source .tabs{gap:4px;padding:4px;background:#10171f;border:1px solid var(--line);border-radius:10px}
+.tabs button{padding:7px 16px;border-radius:7px;color:var(--muted);font-size:14px;font-weight:550}
+.tabs button.on{background:#263446;color:#fff;box-shadow:0 2px 4px #0003}
+.signal{margin:0;background:linear-gradient(115deg,#15232d,#111a24 62%)}
+.head{padding:19px 23px 12px}
+#play{width:48px;height:48px;background:var(--accent);color:#0a2020;justify-content:center;border-radius:50%;flex-shrink:0;margin-right:6px}
+#play:hover{background:#a0ffdd}
+#play svg{width:24px;height:24px;fill:currentColor;stroke:none}
+#sub{font-size:13px;margin-top:4px}
+#clock{font:500 23px var(--mono);letter-spacing:-1px;white-space:nowrap}
+#duration{font:14px var(--mono);letter-spacing:0}
+#volume{width:72px;accent-color:var(--accent)}
+canvas{display:block;width:100%;height:100%}
+#scope{height:122px;margin:0 23px;position:relative}
+#bands{width:142px;height:43px;margin-left:auto}
+#seek{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer}
+#scope:focus-within{outline:1px solid var(--sky)}
+.foot{border-top:1px solid var(--line);margin-top:9px;padding:11px 23px;font-size:13px;gap:20px;flex-wrap:wrap}
+.foot button{gap:6px;color:#cee1f0}
+.foot button:hover{color:var(--accent)}
+.foot .mono{font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.grid article{min-height:284px}
+.title{margin-bottom:15px}
+.raw{padding:12px 14px;margin:10px 0 15px;border:1px solid #304251;background:#0d151e;border-radius:8px;font:14px/1.65 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;letter-spacing:.35px}
+.raw b{color:var(--amber)}.raw i{color:var(--accent);font-style:normal}
+.fields{display:grid;grid-template-columns:1.35fr 1fr;gap:12px 18px}
+.fields small{display:block;margin-bottom:3px}
+.bursts{display:flex;gap:4px}
+.bursts i{width:15px;height:6px;border-radius:2px;background:#364455}
+.bursts i.hit{background:var(--accent)}
+.pkt{position:relative;padding:0 0 13px 21px;border-left:1px solid #39554f;margin-left:5px}
+.pkt:before{position:absolute;content:'';background:var(--accent);top:6px;left:-5px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 4px #193939}
+.pkt:last-child{padding-bottom:0;border-color:transparent}
+.pkt p{font-size:15px;margin:6px 0;overflow-wrap:anywhere}
+.pkt .meta{font:12px var(--mono);color:var(--muted)}
+.pkt time{color:var(--accent)}
+details{margin-top:9px}
+summary{font-size:13px;color:var(--muted);cursor:pointer}
+details .raw{font-size:12px}
+.empty{color:var(--muted);padding:25px 0;text-align:center}
+#copy{font-size:16px;line-height:1.65;color:#d3deeb;max-height:240px;overflow:auto}
+#speech{margin-top:16px}
+#speech .title{margin-bottom:9px}
+#history,#library,#prefs{padding:23px}
+.item{display:flex;align-items:baseline;gap:18px;border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+.item time{color:var(--muted);flex-shrink:0}
+.item strong{min-width:105px;text-transform:capitalize}
+.item span{min-width:0;white-space:pre-wrap}
+audio{max-width:100%}
+[hidden]{display:none!important}
+@media(min-width:1450px){main,header{padding:0 36px}}
+@media(max-width:900px){header{gap:18px}nav{gap:13px}.grid{grid-template-columns:1fr}.grid article{min-height:0}#bands,#volume,.hideSmall{display:none}.head{flex-wrap:wrap}#clock{margin-left:auto}#source{flex-wrap:wrap}.tabs button{padding:6px 9px}.fields{font-size:14px}}
+@media(max-width:640px){header{height:auto;padding-top:14px;flex-wrap:wrap;gap:8px}nav{order:3;width:100%;height:42px;justify-content:space-between}nav button{font-size:13px}h1{font-size:19px}.head,article,#history,#library,#prefs{padding:15px}#scope{margin:0 14px;height:100px}.foot{padding:10px 14px;gap:12px}#play{width:39px;height:39px;margin:0}#clock{font-size:16px}#duration{font-size:12px}#sub{font-size:12px}.item{flex-wrap:wrap;gap:7px}.item span{width:100%}.tabs button{font-size:13px}#source .tabs{width:100%;justify-content:space-between}#source .right{margin:0}.pkt .row{flex-wrap:wrap}.label{font-size:10px}.fields{grid-template-columns:1fr 1fr}#mute{margin-left:auto}.brand{font-size:17px}#scope canvas{height:100%}}
+
+.line{display:flex;gap:14px;margin-top:7px;color:var(--muted);font-size:14px;line-height:1.5}
+.line:first-child{color:var(--fg);font-size:17px}
+.line time{color:var(--accent);padding-top:3px}
+#monitor.waiting .grid,#monitor.waiting #speech{display:none}
+@media(max-width:640px){.group .fields{grid-template-columns:1fr}.line{gap:8px}.line time{font-size:11px}#model{font-size:11px}.savebar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
+#prefs.managed{padding:0;overflow:visible;max-width:1040px;margin:28px auto;border:none;background:none}
+.settingsHead{margin-bottom:20px}
+.settingsHead h2{font-size:25px;letter-spacing:-.6px}
+#logout,#reset{color:var(--muted);font-size:14px;padding:10px 5px}
+.optionsLayout{display:grid;grid-template-columns:218px minmax(0,1fr);gap:24px;align-items:start}
+.optionsLayout aside{position:sticky;top:16px}
+#search,#category,.setting input,.setting select{font:inherit;color:var(--fg);border:1px solid #364654;border-radius:9px;background:#0c131b;min-height:41px;width:100%;padding:9px 12px;min-width:0}
+#prefs :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#search{padding-left:35px}
+.find{position:relative}
+.find svg{position:absolute;left:10px;top:11px;color:var(--muted)}
+#jump{display:grid;gap:4px;margin-top:14px}
+#jump button{padding:13px 14px;color:#b1c0d0;border-radius:9px;text-align:left}
+#jump button[aria-pressed=true]{background:#18342f;color:var(--accent);font-weight:600}
+#jump button:hover{background:#21303b}
+#jump button:after{content:'›';font-size:18px;margin-left:auto}
+#category,.wizard aside{display:none}
+.wizard{grid-template-columns:1fr;max-width:760px;margin:auto}
+.group{border:1px solid var(--line);border-radius:14px;margin:0 0 14px;padding:0 22px;background:var(--panel)}
+.group h3{margin:0;padding:18px 0;font-size:18px;letter-spacing:-.3px}
+.group h3 small{font-weight:400;letter-spacing:0;margin-left:10px}
+.setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,43%);gap:16px;align-items:center;padding:15px 0;border-top:1px solid var(--line);scroll-margin-bottom:110px}
+.setting span{font-weight:500}
+.setting small{display:block;font-weight:400;margin-top:4px;font-size:13px;color:var(--muted)}
+.setting select,.setting input{justify-self:end}
+.setting input[type=number]{max-width:114px;text-align:right;font-variant-numeric:tabular-nums}
+.setting :disabled{color:var(--muted);background:transparent;border:0;opacity:1}
+.setting input[type=checkbox]{appearance:none;width:44px;min-height:0;height:26px;border:0;border-radius:20px;background:#455362;position:relative;cursor:pointer;padding:0;margin:0}
+.setting input[type=checkbox]:before{content:'';position:absolute;height:20px;width:20px;left:3px;top:3px;background:#eef5fa;border-radius:50%}
+.setting input:checked{background:var(--accent)}
+.setting input:checked:before{left:21px;background:#11322b}
+.setting.edited span{color:var(--accent)}
+.savebar{position:sticky;bottom:10px;padding:12px 16px;background:#192530;border:1px solid #344351;border-radius:12px;box-shadow:0 6px 25px #0004;gap:14px;z-index:1}
+.save{font-weight:650;background:var(--accent);color:#0c2620;padding:11px 23px;border-radius:9px}
+.save:disabled{opacity:.48;cursor:default}
+#notice{font-size:13px;color:var(--muted);flex:1;min-width:0}
+#notice.gold{color:var(--amber)}
+#notice.green{color:var(--accent)}
+#sysinfo{font-size:12px;margin-top:20px}
+#speechControls{font-size:13px;margin-bottom:12px}
+#tune{color:var(--accent)}
+@media(max-width:740px){
+#prefs.managed{margin-top:16px}
+.settingsHead{margin-bottom:10px}
+.settingsHead h2{font-size:22px}
+.optionsLayout{display:block}
+.optionsLayout aside{position:static;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#jump,.wizard aside{display:none}
+#category{display:block}
+.group{padding:0 15px}
+.group h3{font-size:16px;padding:14px 0}
+.setting{grid-template-columns:minmax(0,1fr) minmax(90px,43%);gap:8px;padding:14px 0;font-size:14px}
+.setting.wide{grid-template-columns:1fr}
+.setting input,.setting select,#category,#search{font-size:16px;min-height:44px}
+.setting input[type=checkbox]{min-height:26px}
+.setting input[type=number]{max-width:92px}
+.savebar{bottom:max(8px,env(safe-area-inset-bottom));gap:10px;padding:10px}
+.save{padding:11px 16px}
+}
+.setting.inactive{display:none}
+#inputs{white-space:pre-wrap;color:var(--sky);margin:10px 0}
+</style>
+</head>
+<body>
+<div class="top"><header>
+<div class="brand row"><svg viewBox="0 0 32 32" stroke-width="2.3"><path d="M3 14v4m5-9v14m5-20v26m5-19v12m5-15v18m5-12v6"/></svg>SAME</div>
+<nav><button data-page="monitor" class="on">Monitor</button><button data-page="history">Activity</button><button data-page="library">Recordings</button><button data-page="prefs">Settings</button></nav>
+<span class="row right green" id="status"><i class="dot"></i><span id="link">Connecting</span></span>
+</header></div>
+<main>
+<div id="monitor">
+<div class="row" id="source"><span class="label" id="sourceName">Receiver</span><div class="tabs" id="stations"></div><span class="right mono dim" id="rate"></span></div>
+<div id="inputs" class="mono" hidden></div><section class="signal">
+<div class="row head"><button id="play" aria-label="Play audio"></button>
+<div><h1 id="headline">Listening for alerts</h1><div id="sub" class="dim">Waiting for receiver</div></div>
+<canvas id="bands" aria-label="Audio spectrum"></canvas>
+<div id="clock"><span id="elapsed">00:00.0</span> <span id="duration" class="dim"></span></div>
+<button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>
+<input id="volume" aria-label="Audio volume" type="range" value="42" min="0" max="100">
+</div>
+<div id="scope"><canvas id="wave" aria-label="Received audio waveform"></canvas><input id="seek" aria-label="Seek broadcast" type="range" min="0" max="1" step=".01" hidden></div>
+<div class="row foot" id="marks"></div>
+</section>
+<div class="grid">
+<article>
+<div class="row title"><svg class="gold" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M3 12h18M8 8v8m4-10v12m4-10v8"/></svg><h2>SAME decoder</h2><div class="right row"><span class="bursts" id="ticks"></span><small id="bursts"></small></div></div>
+<div id="decoded"></div></article>
+<article>
+<div class="row title"><svg class="green" viewBox="0 0 24 24"><circle cx="5" cy="16" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="19" cy="16" r="3"/><path d="M7 13l4-5m2 0 4 5M8 16h8"/></svg><h2>Mesh packets</h2><span id="count" class="right label"></span></div>
+<div id="packets"></div></article>
+</div>
+<article id="speech"><div class="row title"><svg class="blue" viewBox="0 0 24 24"><path d="M3 6h18M3 12h13M3 18h9"/></svg><h2>Transcript</h2><span class="right dim mono" id="model"></span></div><div id="speechControls" class="row" hidden><button class="box" id="tune">Edit speech</button><span id="progress" class="dim right"></span></div><div id="copy"></div></article>
+</div>
+<section id="history" hidden></section>
+<section id="library" hidden></section>
+<section id="prefs" hidden></section>
+</main>
+<script>
+const archive=/*ARCHIVE*/null;
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,
+  esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+  clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(Math.floor(t*10)%600/10).toFixed(1).padStart(4,'0'),
+  sec=t=>t.toFixed(3)+' s',
+  field=(a,b)=>'<div><small>'+esc(a)+'</small>'+esc(b)+'</div>',
+  empty=t=>'<div class="empty">'+esc(t)+'</div>';
+let state,clip,page='monitor',time=0,key='',selected=0,live=false,ctx,gain,next=0,
+    last=0,levels=[],spectra=[],latest=0,playing=false,vol=.42,muted=false;
+const player=new Audio();
+function icon(){
+  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(playing?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 3L21 12 7 21Z')+'"/></svg>';
+  $('play').ariaLabel=playing?'Pause':'Play';
+}
+function sound(){
+  player.volume=muted?0:vol;
+  if(gain)gain.gain.value=player.volume;
+  $('mute').style.opacity=muted||vol===0?.4:1;
+  $('mute').ariaLabel=muted?'Unmute':'Mute';
+}
+$('volume').oninput=e=>{vol=e.target.value/100;muted=false;sound()};
+$('mute').onclick=()=>{muted=!muted;sound()};
+player.onplay=()=>{playing=true;icon()};
+player.onpause=()=>{playing=false;icon()};
+function stop(){
+  player.pause();
+  if(ctx)ctx.suspend();
+  playing=false;live=false;icon()
+}
+$('play').onclick=async()=>{
+  if(playing)return stop();
+  if(archive){
+    if(player.ended)player.currentTime=0;
+    try{await player.play()}catch{txt('sub','Audio playback unavailable in this browser')}
+  }else{
+    if(!state)return;
+    if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.connect(ctx.destination);sound()}
+    await ctx.resume();next=0;live=true;playing=true;icon()
+  }
+};
+function seek(t){player.currentTime=Math.min(clip.duration,Math.max(0,t));render(player.currentTime)}
+$('seek').oninput=e=>seek(+e.target.value);
+function nav(id){
+  page=id;
+  for(const b of document.querySelectorAll('nav button')){
+    b.classList.toggle('on',b.dataset.page===id);$(b.dataset.page).hidden=b.dataset.page!==id
+  }
+  key='';
+  if(id==='library')library();else $('library').querySelectorAll('audio').forEach(a=>a.pause());
+  if(id==='prefs'&&management){
+    if(!$('options'))editSettings(!management.configured);
+    window.scrollTo(0,0);return
+  }
+  if(state)render(time);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>nav(b.dataset.page));
+async function library(){
+  stop();
+  const el=$('library');el.innerHTML='<h2 class="title">Recordings</h2>';
+  if(archive){
+    archive.forEach((a,i)=>{
+      const b=document.createElement('button');b.className='item';b.style.width='100%';
+      b.innerHTML='<time>'+clock(a.audioSeconds)+'</time><strong>'+esc(a.name)+'</strong><span>'+esc(a.events.find(e=>e.kind==='header').data.title)+'</span><span class="right green">Open →</span>';
+      b.onclick=()=>{nav('monitor');choose(i)};el.append(b)
+    });return
+  }
+  try{
+    const names=await (await fetch('/files')).json();
+    if(!names.length)el.insertAdjacentHTML('beforeend',empty(state?.config.recording?'No saved alerts yet':'Recording is off'));
+    names.forEach(name=>{
+      const d=document.createElement('div');d.className='item';
+      const a=document.createElement('audio');a.controls=true;a.preload='none';a.src='/files/'+encodeURIComponent(name);
+      d.append(name,a);el.append(d)
+    })
+  }catch{el.insertAdjacentHTML('beforeend',empty('Recording list unavailable'))}
+}
+function choose(i){
+  const resume=playing;stop();$('packets').replaceChildren();$('decoded').replaceChildren();selected=i;state=clip=archive[i];key='';
+  levels=clip.levels;spectra=clip.spectra;
+  player.src='data:audio/mpeg;base64,'+clip.audio;
+  $('seek').hidden=false;$('seek').max=clip.duration;
+  document.querySelectorAll('#stations button').forEach((b,j)=>b.classList.toggle('on',j===i));
+  txt('duration','/ '+clock(clip.duration));txt('link','Archive replay');
+  $('marks').replaceChildren();
+  const unique=new Set();
+  for(const e of clip.events){
+    if(!['header','packet','preview','transcript'].includes(e.kind))continue;
+    const label=e.kind==='packet'?'Packet '+e.data.index:({header:'Header',preview:'Voice preview',transcript:'Transcript'})[e.kind];
+    if(unique.has(label))continue;
+    unique.add(label);
+    const b=document.createElement('button');
+    b.innerHTML='<span class="'+(e.kind==='header'?'gold':e.kind==='packet'?'green':'blue')+'">◆</span>'+label+' <span class="mono dim">'+e.t.toFixed(2)+'s</span>';
+    b.onclick=()=>seek(e.t+.03);$('marks').append(b)
+  }
+  render(0);if(resume)player.play()
+}
+function canvas(id){
+  const c=$(id),scale=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(!w||!h)return null;
+  if(c.width!==Math.round(w*scale)||c.height!==Math.round(h*scale)){c.width=w*scale;c.height=h*scale}
+  const g=c.getContext('2d');g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,w,h);return [g,w,h]
+}
+function draw(t){
+  const graph=canvas('wave');if(!graph)return;
+  const [g,w,h]=graph,mid=h*.44,span=clip?clip.duration:16,
+        x=clip?Math.min(w-1,w*t/span):w-1,step=w<600?2:3;
+  g.font='11px Menlo,monospace';g.textBaseline='bottom';
+  const stride=clip?(w<600?30:10):2;
+  for(let i=0;i<=span;i+=stride){
+    const px=i*w/span;g.fillStyle='#293b48';g.fillRect(px,2,1,h-23);
+    g.fillStyle='#8ba3b5';if(px<w-27)g.fillText(clip?clock(i).slice(0,5):(i-16)+'s',px+3,h)
+  }
+  const start=clip?0:levels.length-16*50;
+  const count=clip?span*50:16*50;
+  for(let px=0;px<w;px+=step){
+    const a=Math.floor(start+px/w*count),b=Math.max(a+1,Math.floor(start+(px+step)/w*count));
+    let peak=0;for(let i=a;i<b;i++)peak=Math.max(peak,levels[i]||0);
+    const y=Math.max(1,Math.pow(peak/255,.83)*mid*.95);
+    g.fillStyle=px<=x?'#65e8bd':(px<w*.14?'#678898':'#486575');
+    g.fillRect(px,mid-y,step-1,2*y)
+  }
+  if(clip){
+    for(const e of clip.events.filter(v=>v.kind==='packet')){
+      const xx=e.t/span*w;
+      g.fillStyle='#ffc17a';g.fillRect(xx,5,1,h-30);g.fillRect(xx-2,3,5,5)
+    }
+    g.fillStyle='#fff';g.fillRect(x,0,2,h-21);g.beginPath();g.arc(x+1,5,4,0,Math.PI*2);g.fill()
+  }
+  const band=canvas('bands');if(!band)return;
+  const [p,bw,bh]=band, arr=clip?spectra[Math.floor(t*10)]:spectra.at(-1);
+  for(let i=0;i<32;i++){
+    let v=arr?.[i]||0;
+    p.fillStyle=i>24?'#89baf4':'#66e6bc';p.globalAlpha=.55+v/565;
+    p.fillRect(i*bw/32,bh-2-v/255*(bh-2),bw/32-1.6,2+v/255*(bh-2))
+  }
+}
+function headerBox(head,bursts){
+  const raw=head?.data.raw||bursts.at(-1)?.data.text||'';
+  const title=head?.data.title;
+  const clean=raw.replace(/[\x00-\x1f\ufffd]/g,'·');
+  const match=clean.match(/^ZCZC-(\w{3})-(\w{3})-(.*?)\+(\d{4})-(\d{7})-(.{8})-/);
+  txt('bursts',Math.min(bursts.length,3)+' / 3');
+  $('ticks').innerHTML=[0,1,2].map(i=>'<i class="'+(i<bursts.length?'hit':'')+'"></i>').join('');
+  if(!raw)return empty('Waiting for the first header burst');
+  if(!head||!match)return '<div class="raw">'+esc(clean)+'</div><small>Receiving header bursts…</small>';
+  const [,org,code,areas,valid,date,station]=match;
+  return '<div class="raw">ZCZC-'+esc(org)+'-<b>'+esc(code)+'</b>-<i>'+esc(areas)+'</i>+'+esc(valid)+'-'+esc(date)+'-'+esc(station)+'-</div><div class="fields">'+
+    field('Event',title+' · '+code)+field('Station',station)+field('Valid for',Number(valid.slice(0,2))+' h '+Number(valid.slice(2))+' min')+field('Issued UTC','Day '+date.slice(0,3)+' · '+date.slice(3,5)+':'+date.slice(5))+'</div>'+
+    '<details><summary>'+esc(head.data.method==='matching pair'?'Matching pair':'Transport decode')+' · '+sec(head.t)+'</summary>'+bursts.map(e=>'<div class="raw">'+sec(e.t)+'  '+esc(e.data.text)+'</div>').join('')+'</details>'
+}
+function packetBox(p,events){
+  const a=p.data;
+  const fb=events.filter(e=>e.kind==='feedback'&&e.data.id===a.id).at(-1);
+  return '<div class="pkt"><div class="row"><strong>Packet '+a.index+'</strong><time>'+sec(p.t)+'</time><span class="right meta">'+a.bytes+' B · CH '+a.channel+'</span></div>'+
+    '<p>'+esc(a.text)+'</p><details><summary>'+esc(a.port)+' · '+(a.simulated?'Simulated':esc(fb?.data.status||'Written'))+' · '+a.hops+' hops</summary><div class="raw">'+esc(a.frame)+'</div></details></div>'
+}
+function render(t){
+  if(!state)return;time=t;
+  const config=state.config,events=clip?state.events.filter(e=>e.t<=t):state.events;
+  const lastOf=k=>events.filter(e=>e.kind===k).at(-1);
+  const head=lastOf('header'),pkt=events.filter(e=>e.kind==='packet'&&e.t>=(head?.t||0)),
+    bursts=events.filter(e=>e.kind==='burst'&&!e.data.text.startsWith('NNNN')&&(!head||e.t>head.t-12)).slice(-3);
+  const speechOf=k=>events.filter(e=>e.kind===k&&(typeof e.data==='string'||!e.data.key||e.data.key===head?.data.key)).at(-1);
+  const sv=speechOf('transcript'),pv=speechOf('preview'),speech=sv&&(!pv||sv.t>=pv.t)?sv:pv;
+  const version=[selected,page,page==='prefs'?Math.floor(state.now/5):0,events.length,events.at(-1)?.t,state.draft?.t,state.speech,state.link,clip&&t>clip.audioSeconds].join('/');
+  if(page==='monitor'){
+    txt('elapsed',clock(t));if(clip)$('seek').value=t;draw(t);
+    if(!clip){
+      txt('link',state.link);
+      $('status').classList.toggle('gold',['Failed','Disconnected','Unavailable','Connecting'].includes(state.link));
+      const active=[...new Map(events.filter(e=>e.kind==='header'&&e.data.expires>state.now).map(e=>[e.data.key,e])).values()];
+      const db=levels.length?20*Math.log10(Math.max(...levels.slice(-50),.001)/255):-120;
+      txt('marks','Peak '+Math.max(-100,db).toFixed(1)+' dBFS   ·   '+(active.length?active.map(e=>e.data.title+' · '+Math.ceil((e.data.expires-state.now)/60)+' min left').join('   /   '):'No active alerts'));
+    }
+  }
+  if(page==='monitor'&&!clip)txt('link',state.link==='Simulation'?'Receive only':'Mesh · '+state.link);
+  if(version===key)return;key=version;
+  if(page==='history'){
+    $('history').innerHTML='<h2 class="title">Receiver activity</h2>'+[...events].reverse().map(e=>{
+      const d=e.data;
+      return '<div class="item"><time>'+sec(e.t)+'</time><strong>'+esc(e.kind)+'</strong><span>'+esc(e.kind==='end'?'End of message':e.kind==='failure'?'Write failed on channel '+d:d.text||d.raw||d.status||(typeof d==='string'?d:JSON.stringify(d)))+'</span></div>'
+    }).join('');return
+  }
+  if(page==='prefs'&&management){
+    if($('sysinfo'))txt('sysinfo',[state.rss&&('Receiver '+state.rss),state.load&&('Load '+state.load),state.temperature&&state.temperature.toFixed(1)+' °C'].filter(Boolean).join('   ·   '));
+    return
+  }
+  if(page==='prefs'){
+    $('prefs').innerHTML='<h2 class="title">Receiver settings</h2><div class="fields">'+[
+      ['Receiver',state.link],['Sample rate',config.rate+' Hz'],['Header confirmation',config.fast?'Matching pair + fallback':'Transport'],['Alert channel',config.channel],
+      ['Test channel',config.test??'Off'],['Phone notifications',config.policy],['Channel overrides',config.overrides.join(', ')||'None'],['Geographic routes',config.routes.map(x=>x.join(' → ')).join(', ')||'Default channel'],['Packet budget',config.budget+' bytes'],['Packet spacing',config.gap+' ms'],['Routing feedback',config.track?'Requested':'Off'],['Hop limit',config.hops],['Speech',config.model],['Voice preview',config.preview?config.preview+' s':'Off'],['Audio capture',config.recording?'On':'Off'],['Watchdog',config.watchdog?config.watchdog+' s':'Off'],['Receiver memory',state.rss||'Unavailable'],['System load · 1 min',state.load||'Unavailable'],['CPU temperature',state.temperature!=null?state.temperature.toFixed(1)+' °C':'Unavailable']
+    ].map(pair=>field(...pair)).join('')+'</div>';return
+  }
+  const queued=lastOf('queue'),failed=lastOf('failure');
+  txt('headline',head?.data.title||(bursts.length?'Decoding header…':(clip?clip.title:'Listening for alerts')));
+  txt('sub',clip?clip.station+'   /   '+clip.name+'   ·   '+(clip.audioSeconds).toFixed(1)+' s':(config.frequency?Number(config.frequency)/1e6+' MHz · ':'')+state.link);
+  txt('rate',(config.rate/1000)+' kHz   /   Mono');
+  txt('count',pkt.length+' '+(pkt.length===1?'packet':'packets'));
+  for(const [id,html] of [['decoded',headerBox(head,bursts)],['packets',(pkt.map(p=>packetBox(p,events)).join('')||empty(queued&&queued.t>=(head?.t||0)?'Waiting for a write':'Waiting for a decoded alert'))+(failed&&failed.t>=(head?.t||0)?'<div class="gold">Write failed on channel '+esc(failed.data)+'</div>':'')]]){
+    const el=$(id),open=[...el.querySelectorAll('details')].map(d=>d.open);
+    el.innerHTML=html;el.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+  }
+  txt('model',config.model==='off'?'Off':'WXWhisper · '+config.model);
+  const show=speech&&speech.t>=(head?.t||0);
+  if(show&&speech.data.key===null)txt('model','Routine audio · '+config.model);
+  txt('copy',show?(speech.data.text??speech.data):config.model==='off'?'Transcription is off':clip?(t>clip.audioSeconds?'Finishing transcript…':'Waiting for voice…'):state.speech);
+  $('copy').style.color=show?'':'var(--muted)';
+  if(!clip)liveSummary();
+}
+function analyse(x,rate){
+  const bars=[];
+  const size=Math.min(x.length,1024);
+  for(let k=1;k<=32;k++){
+    const w=2*Math.PI*k*125/rate,coef=2*Math.cos(w);
+    let a=0,b=0;
+    for(let j=x.length-size;j<x.length;j++){const y=x[j]+coef*a-b;b=a;a=y}
+    const power=Math.max(0,a*a+b*b-coef*a*b);
+    bars.push(Math.min(255,Math.log1p(power)*25))
+  }
+  spectra=[bars]
+}
+function timedFetch(path){
+  const controller=new AbortController();
+  setTimeout(()=>controller.abort(),4500);
+  return fetch(path,{signal:controller.signal,cache:'no-store'})
+}
+let lastStats=-5000;
+async function poll(){
+  if(document.hidden&&!live){setTimeout(poll,1200);return}
+  try{
+    const stats=page==='prefs'&&performance.now()-lastStats>5000;
+    if(stats)lastStats=performance.now();
+    const res=await timedFetch(stats?'/api':'/api?since='+(state?.cursor||''));
+    if(res.status===401){location.reload();return}
+    if(res.status===503){
+      txt('link',await res.json());setTimeout(poll,1000);return
+    }
+    if(!res.ok)throw Error();
+    const delta=await res.json();
+    const previous=state?.bytes||0;
+    const reset=!state||delta.reset;
+    if(reset){levels=[];key='';if(!state||delta.t<state.t||delta.bytes<previous)last=0}
+    const count=reset?800:Math.max(0,Math.floor(delta.bytes/(delta.config||state.config).rate*25)-Math.floor(previous/(delta.config||state.config).rate*25));
+    if(delta.peaks&&count)levels=levels.concat(delta.peaks.slice(-count)).slice(-800);
+    if(delta.bytes!==previous||reset)latest=performance.now();
+    if(!reset)delta.events=state.events.concat(delta.events).slice(-160);
+    state=reset?delta:{...state,...delta};
+    statusNote();
+    const sources=state.inputs||[];
+    $('inputs').hidden=!sources.length;
+    if(sources.length)txt('inputs',sources.map(x=>String.fromCharCode(65+x.index)+' · '+x.label+' · '+x.status+(x.monitor?'  ♫':'')).join('     /     '));
+    $('bands').hidden=!live;
+    $('monitor').classList.remove('waiting');
+    if(!live)last=state.bytes;
+    if(live&&state.bytes!==last){
+    const response=await timedFetch('/pcm?after='+last);
+    if(!response.ok)throw Error();
+    const raw=await response.arrayBuffer();
+    const offset=Number(new DataView(raw).getBigUint64(0,true));
+    if(offset!==last){
+      latest=performance.now();last=offset;
+      const x=Float32Array.from(new Int16Array(raw,8),n=>n/32768);
+      analyse(x,state.config.rate);
+      if(live&&x.length){
+        const b=ctx.createBuffer(1,x.length,state.config.rate);b.copyToChannel(x,0);
+        const src=ctx.createBufferSource();src.buffer=b;src.connect(gain);
+        if(next<ctx.currentTime||next>ctx.currentTime+1)next=ctx.currentTime+.28;
+        src.start(next);next+=b.duration
+      }
+    }
+    }
+    render(state.t);
+    if(management&&page==='monitor'){
+      const c=state.config,seconds=c.forecast;
+      const active=state.speech==='Decoding'?'Decoding…':state.speech==='Failed'?'Speech failed':seconds?'Listening · '+(Math.floor(state.bytes/(2*c.rate))%seconds)+' / '+seconds+' s':c.model==='off'?'Off':'Alerts only';
+      txt('progress',active)
+    }
+    if(performance.now()-latest>3000){txt('progress','Waiting for audio');txt('link','No audio');$('status').classList.add('gold')}
+  }catch{txt('progress','Reconnecting…');txt('link','Offline');$('status').classList.add('gold')}
+  setTimeout(poll,live?180:page==='monitor'?440:1600)
+}
+let management=null;
+async function control(path,body){
+  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  if(r.status===401){location.reload();throw Error('Pair again')}
+  const v=await r.json();
+  if(!r.ok)throw Error(v);
+  return v
+}
+const hints={
+ FREQUENCY_HZ:'Retunes after current work finishes',LOCATIONS:'Leave blank for all areas',PREFIX:'Shown before alert titles',
+ FAST:'Send after two matching headers',HEALTH_SECONDS:'Interval between log entries',
+ ALERT_APP:'Tests never trigger phone alerts',ROUTES:'SAME code to channel',CHANNEL_POLICY:'Phone alerts by channel',
+ DRAFT_SECONDS:'Temporary captions before the final text',FORECAST_SECONDS:'Set to 0 for alerts only',
+ PREVIEW_SECONDS:'Use auto, 0 to disable, or 3–25 seconds',LIVE_SECONDS:'Requires preview and forwarding off',
+ RECORD_ALERTS:'Save accepted alerts as WAV files',DEDUP:'Skip repeat messages after a restart'
+};
+let groupIndex=0,showSaved=false;
+function statusNote(){
+ if(!$('notice')||!management?.configured||!showSaved)return;
+ const ready=state?.profile===management.target;
+ const el=$('notice');el.className=ready?'green':'gold';
+ el.textContent=ready?'Saved and active':'Saved · waiting for receiver';
+}
+function settingField([name,label,def,rule]){
+  const value=management.values[name],key='opt-'+name;
+  const lock=management.locked&&['FREQUENCY_HZ','DELIVERY','SDR_DEVICE','BACKUP_DEVICE','BACKUP_HZ','SDR_BACKEND','BACKUP_BACKEND'].includes(name);
+  const attrs=' name="'+name+'" id="'+key+'"'+(lock?' disabled':'');
+  let html,wide=false;
+  const binary=Array.isArray(rule)&&rule.join()==='0,1'&&name!=='DELIVERY';
+  if(binary){
+    html='<input type="checkbox" role="switch"'+attrs+(value==='1'?' checked':'')+'>';
+  }else if(name==='TEST_CHANNEL'||name==='ALERT_CHANNEL'){
+    const choices=Array.from({length:8},(_,i)=>String(i));
+    if(name==='TEST_CHANNEL')choices.unshift('');
+    html='<select'+attrs+'>'+choices.map(v=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+(v===''?'Ignore tests':'Channel '+v)+'</option>').join('')+'</select>';
+  }else if(Array.isArray(rule)&&typeof rule[0]==='string'){
+    const options=rule.map(x=>{
+      let desc=name==='DRAFT_SECONDS'&&x!=='0'?x+' seconds':x==='0'?'Off':x==='auto'?'Automatic':['FREQUENCY_HZ','BACKUP_HZ'].includes(name)?(+x/1e6).toFixed(3)+' MHz':x[0].toUpperCase()+x.slice(1);
+      if(name.endsWith('_BACKEND'))desc={rtl:'RTL-SDR',alsa:'Scanner · ALSA',soapy:'SoapySDR',off:'Off'}[x];
+      if(name==='DELIVERY')desc=x==='0'?'Receive only':'Send to meshtasticd';
+      if(name==='ALERT_APP')desc={critical:'Critical only',all:'All real alerts',off:'Off'}[x];
+      return '<option value="'+esc(x)+'" '+(x===value?'selected':'')+'>'+esc(desc)+'</option>'
+    });
+    wide=['FREQUENCY_HZ','DELIVERY','SDR_BACKEND','BACKUP_BACKEND','BACKUP_HZ'].includes(name)&&!lock;
+    html='<select'+attrs+'>'+options.join('')+'</select>';
+  }else{
+    const range=Array.isArray(rule);
+    const spec=range?'type="number" inputmode="numeric" required min="'+rule[0]+'" max="'+rule[1]+'"':'maxlength="256" placeholder="'+esc(rule)+'"';
+    const num=/^(FORECAST_SECONDS|LIVE_SECONDS)$/.test(name);
+    wide=!range&&!num&&name!=='PREVIEW_SECONDS';
+    html='<input '+(num?'inputmode="numeric" ':'')+spec+attrs+' value="'+esc(value)+'" autocomplete="off" spellcheck="false" autocapitalize="off">';
+  }
+  if(management.locked&&['SDR_DEVICE','BACKUP_DEVICE','BACKUP_HZ','SDR_BACKEND','BACKUP_BACKEND'].includes(name))return '';
+  const hint=lock?'Fixed for this feed':hints[name]||'';
+  return '<label class="setting'+(wide?' wide':'')+'" for="'+key+'"><span>'+esc(label)+(hint?'<small>'+esc(hint)+'</small>':'')+'</span>'+html+'</label>'
+}
+function editSettings(wizard){
+  const form=$('prefs');form.classList.add('managed');
+  const basics=['SDR_BACKEND','SDR_DEVICE','FREQUENCY_HZ','BACKUP_BACKEND','BACKUP_DEVICE','BACKUP_HZ','LOCATIONS','DELIVERY','DAEMON_ADDRESS','ALERT_CHANNEL','ALERT_APP','SAME_MODEL','FORECAST_SECONDS','RECORD_ALERTS'];
+  const all=management.schema.flatMap(group=>group[1]);
+  const groups=wizard?[['1 · Station',basics.slice(0,7)],['2 · Mesh delivery',basics.slice(7,11)],['3 · Speech and recording',basics.slice(11)]].map(([label,list])=>[label,list.map(k=>all.find(f=>f[0]===k))]):management.schema;
+  form.innerHTML='<div class="row settingsHead"><h2>'+(wizard?'Set up receiver':'Settings')+'</h2><button id="logout" class="right">Sign out</button></div>'+
+    '<div class="optionsLayout'+(wizard?' wizard':'')+'"><aside><select id="category" aria-label="Settings category">'+groups.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select>'+
+    '<div class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search settings"></div>'+
+    '<div id="jump">'+groups.map(([label],i)=>'<button type="button" data-group="'+i+'">'+label+'</button>').join('')+'</div></aside>'+
+    '<form id="options">'+groups.map(([label,rows],i)=>'<div class="group"><h3>'+label+(management.locked&&i===0?'<small>'+esc(management.station)+'</small>':'')+'</h3>'+rows.map(settingField).join('')+'</div>').join('')+
+    '<p id="empty" class="dim" hidden>No matching settings</p>'+
+    '<div class="savebar row"><span id="notice" role="status"></span><button type="button" id="reset">Reset</button><button class="save" type="submit">'+(wizard?'Start receiver':'Save')+'</button></div>'+
+    '<div class="dim" id="sysinfo"></div></form></div>';
+  const controls=[...$('options').querySelectorAll('[name]')];
+  function inputs(){
+    for(const [backend,device,hz] of [['SDR_BACKEND','SDR_DEVICE','FREQUENCY_HZ'],['BACKUP_BACKEND','BACKUP_DEVICE','BACKUP_HZ']]){
+      const source=$('opt-'+backend);if(!source)continue;
+      const d=$('opt-'+device),frequency=$('opt-'+hz);
+      const mode=source.value;
+      d.placeholder={rtl:'Index or serial',alsa:'plughw:1,0',soapy:'driver=hackrf'}[mode]||'';
+      const title=d.closest('label').querySelector('span');
+      title.querySelector('small')?.remove();
+      const help=document.createElement('small');help.textContent={rtl:'USB index or serial',alsa:'Scanner audio device, e.g. plughw:1,0',soapy:'Driver and optional serial, e.g. driver=hackrf'}[mode]||'';title.append(help);
+      for(const c of [d,frequency])c.closest('label').classList.toggle('inactive',mode==='off');
+      if(backend==='SDR_BACKEND')frequency.querySelector('[value=auto]').disabled=mode!=='rtl';
+      const station=frequency.closest('label').querySelector('span');
+      station.querySelector('small')?.remove();
+      const detail=document.createElement('small');
+      detail.textContent=mode==='alsa'?'Label only. Tune the scanner manually.':'Retunes after current work finishes';
+      station.append(detail);
+      source.onchange=()=>{if(source.value!=='rtl'&&frequency.value==='auto')frequency.value='162550000';inputs();changed()};
+    }
+  }
+  inputs();
+  function show(i){
+    if(i!==undefined){groupIndex=+i;$('search').value=''}
+    const q=$('search').value.trim().toLowerCase();
+    $('category').value=groupIndex;
+    form.querySelectorAll('[data-group]').forEach((b,j)=>b.setAttribute('aria-pressed',!q&&j===groupIndex));
+    form.querySelectorAll('.group').forEach((group,j)=>{
+      for(const label of group.querySelectorAll('label')){
+        label.hidden=!!q&&!(groups[j][0]+' '+label.textContent+' '+label.htmlFor).toLowerCase().includes(q)
+      }
+      group.hidden=!wizard&&(q?!group.querySelector('label:not([hidden]):not(.inactive)'):j!==groupIndex)
+    });
+    $('empty').hidden=!!form.querySelector('.group:not([hidden])');
+  }
+  $('category').onchange=e=>show(e.target.value);
+  $('search').oninput=()=>show();
+  form.querySelectorAll('[data-group]').forEach(btn=>btn.onclick=()=>{show(btn.dataset.group);window.scrollTo(0,0)});
+  show(groupIndex);
+  const valueOf=c=>c.type==='checkbox'?(c.checked?'1':'0'):c.value;
+  const changes=()=>controls.filter(c=>management.values[c.name]!==valueOf(c));
+  const changed=()=>{
+    showSaved=false;
+    const edits=changes();
+    for(const c of controls)c.closest('label').classList.toggle('edited',edits.includes(c));
+    form.querySelector('.save').disabled=!wizard&&!edits.length;
+    $('notice').className='';
+    txt('notice',edits.some(c=>/BACKUP_|SDR_|FREQUENCY_HZ/.test(c.name))?'Retune when idle':edits.length?edits.length+' unsaved':wizard?'':'Up to date')
+  };
+  $('options').oninput=changed;changed();
+  if(!wizard&&state?.profile!==management.target){showSaved=true;statusNote()}
+  window.onbeforeunload=e=>{if($('options')&&changes().length){e.preventDefault();e.returnValue=''}};
+  $('logout').onclick=async()=>{window.onbeforeunload=null;await control('/logout',{});location.reload()};
+  $('reset').onclick=async()=>{management=await control('/settings');editSettings(wizard)};
+  $('options').addEventListener('invalid',e=>{if(!wizard)show([...form.querySelectorAll('.group')].indexOf(e.target.closest('.group')))},true);
+  $('options').onsubmit=async e=>{
+    e.preventDefault();
+    if(!wizard&&!changes().length)return;
+    const values=Object.fromEntries(controls.map(c=>[c.name,valueOf(c)]));
+    for(const k of ['LOCATIONS','ROUTES','CHANNEL_POLICY'])values[k]=values[k].trim().replace(/\s*([,=])\s*/g,'$1');
+    const sending=values.DELIVERY==='1';
+    if(sending&&!confirm('Apply settings with live Meshtastic delivery? Phone alerts follow the selected channel policies.'))return;
+    const btn=e.target.querySelector('.save');btn.disabled=true;txt('notice','Saving…');
+    try{
+      await control('/settings',{revision:management.revision,values,confirm:sending});
+      management=await control('/settings');
+      if(wizard){
+        $('prefs').replaceChildren();nav('monitor');poll();window.scrollTo(0,0);return
+      }
+      for(const c of controls)if(c.type!=='checkbox')c.value=management.values[c.name];
+      changed();showSaved=true;statusNote()
+    }catch(err){btn.disabled=false;$('notice').className='gold';txt('notice',err.message)}
+  }
+}
+async function initWeb(){
+  $('stations').hidden=true;
+  try{
+    const response=await timedFetch('/settings');
+    if(response.status===401){location.reload();return}
+    if(response.ok){
+      management=await response.json();
+      $('speechControls').hidden=false;
+      $('tune').onclick=()=>{
+        nav('prefs');
+        document.querySelector('[data-group="3"]')?.click();
+      };
+      if(!management.configured){nav('prefs');txt('link','Setup');return}
+    }
+  }catch{}
+  poll()
+}
+function liveSummary(){
+  const c=state.config;
+  const selectedInput=state.inputs?.find(x=>x.monitor);
+  const source=management?.station||selectedInput?.label||((c.frequency&&+c.frequency)?(+c.frequency/1e6).toFixed(3)+' MHz':'Audio input');
+  const monitorOnly=state.link==='Simulation';
+  txt('sourceName','Live receiver');
+  txt('link',monitorOnly?'Receive only':'Mesh · '+state.link);
+  txt('sub',(management?.station&&!state.events.some(e=>e.kind==='header')?(+c.frequency/1e6).toFixed(3)+' MHz':source)+'   /   '+(monitorOnly?'Mesh off':state.link));
+  const rows=state.events.filter(e=>e.kind==='transcript'&&!e.data.key).slice(-4).reverse();
+  if(rows.length && state.events.filter(e=>e.kind==='header').at(-1)?.t>rows[0].t)return;
+  if(!state.events.some(e=>e.kind==='header')&&management?.station)txt('headline',source);
+  if(state.draft&&!state.events.some(e=>e.kind==='header'&&e.t>=(rows[0]?.t||0)))rows.unshift({t:state.draft.t,data:state.draft});
+  if(rows.length){
+    $('copy').innerHTML=rows.map(e=>'<div class="line"><time>'+clock(e.t)+'</time><span>'+esc(e.data.text)+'</span></div>').join('');
+    txt('model',c.model+(state.draft?' · Provisional':''));
+  }
+}
+
+icon();sound();
+if(archive){
+  txt('sourceName','Broadcasts');
+  archive.forEach((a,i)=>{
+    const b=document.createElement('button');b.textContent=a.name;b.onclick=()=>choose(i);$('stations').append(b)
+  });
+  choose(0);
+  function loop(){if(playing)render(player.currentTime);requestAnimationFrame(loop)}
+  player.onended=()=>render(clip.duration);
+  loop()
+}else{
+  $('monitor').insertBefore($('speech'),document.querySelector('.grid'));
+  initWeb()
+}
+window.addEventListener('resize',()=>render(time));
+</script>
+</body>
+</html>
